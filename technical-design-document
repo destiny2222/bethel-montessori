@@ -1,0 +1,345 @@
+**Technical Design Document (TDD)**  
+**School Management System – Backend**  
+**Stack: Laravel (API) + Next.js Frontend**  
+**Scope: MVP 1**  
+**Version: 1.0**  
+**Status: Ready for Backend Implementation**
+
+---
+
+### 1. Purpose
+This document provides the technical foundation for implementing the Laravel backend of the School Management System (MVP 1). It covers architecture, core domain models, authentication/authorization, module responsibilities, API conventions, and key design decisions so development can begin immediately.
+
+---
+
+### 2. Scope (MVP 1)
+**In Scope**
+- Multi-branch support
+- Online enrollment
+- Administration & configuration
+- Student & academic structure
+- Teaching & Learning (lesson plans, homework, assignments, syllabus, study materials)
+- Attendance
+- Examinations (including online exams + question bank)
+- Basic fees & accounts
+- Certificates & ID card generation
+- Parent & Student self-service data access
+- Basic reporting
+
+**Out of Scope for this TDD**
+- Full chat system
+- Advanced fees (wallet, new fees engine, carry-forward)
+- Library, Inventory, Transport, Dormitories
+- Payroll
+- True multi-tenancy (Organization level above Branch) — Future
+
+---
+
+### 3. High-Level Architecture
+
+```
+Next.js (Frontend)
+        │
+        │ HTTPS / JSON
+        ▼
+Laravel API (Backend)
+        │
+        ├── Authentication (Sanctum)
+        ├── Authorization (Policies + Gates / Spatie Permission)
+        ├── Domain Services
+        ├── Eloquent Models
+        └── Database (MySQL)
+```
+
+- **API-first** design. Frontend communicates exclusively via REST (or JSON:API style) endpoints.
+- Stateless authentication using **Laravel Sanctum** (token-based for SPA + mobile readiness).
+- All business logic lives in the backend. Frontend is a pure consumer.
+
+---
+
+### 4. Technology Stack (Backend)
+
+| Layer              | Choice                          | Notes |
+|--------------------|----------------------------------|-------|
+| Framework          | Laravel 13.x                    | Latest stable |
+| Authentication     | Laravel Sanctum                  | SPA + token support |
+| Authorization      | spatie/laravel-permission        | Roles & permissions |
+| Database           | MySQL 8+ or PostgreSQL 15+       | Prefer MySQL for wider hosting support |
+| File Storage       | Laravel Filesystem (S3-compatible or local or cloudianry or any other cloud based storage) | Private disk + signed URLs |
+| Queue              | Database / Redis                 | For emails, SMS, heavy reports |
+| PDF Generation     | barryvdh/laravel-dompdf or snappy| Certificates & ID cards |
+| Validation         | Form Requests + Zod parity       | Mirror frontend schemas |
+| API Documentation  | Scribe or Scramble               | Recommended |
+
+---
+
+### 5. Core Design Principles
+
+1. **Branch Scoping** — Almost every business entity belongs to a `branch_id`. Queries must be scoped by default.
+2. **Soft Deletes** — Use soft deletes on major entities (Student, Staff, etc.).
+3. **Audit Trail** — Log critical actions (mark changes, fee payments, role changes, enrollment decisions).
+4. **UUID or ULID Primary Keys** — Recommended for public-facing IDs (optional but preferred).
+5. **Service Layer** — Controllers stay thin. Business logic lives in Action/Service classes.
+6. **Form Requests** — All write endpoints use Form Request validation.
+7. **Policies** — Authorization via Laravel Policies + Spatie roles/permissions.
+
+---
+
+### 6. Authentication & Authorization
+
+#### 6.1 Authentication
+- Laravel Sanctum (SPA authentication + API tokens).
+- Login endpoints return user + roles + permissions + current branch context.
+- Support for “switch branch” for users who have access to multiple branches.
+- Password reset via email.
+- Optional MFA later (not in MVP 1).
+
+#### 6.2 Roles (Seeded)
+- `super_admin`
+- `school_admin`
+- `teacher`
+- `accountant`
+- `parent`
+- `student`
+- Additional custom roles possible via admin UI.
+
+#### 6.3 Permission Style
+Use Spatie permission with both roles and direct permissions.  
+Examples:
+- `students.create`
+- `students.view`
+- `exams.manage`
+- `fees.collect`
+- `enrollment.review`
+- `certificates.generate`
+
+Branch-scoped checks are enforced in Policies (user must have access to the branch of the resource).
+
+---
+
+### 7. Core Domain Models (MVP 1)
+
+#### 7.1 Branch
+```php
+branches
+- id
+- code (string, unique)
+- name
+- address
+- phone (nullable)
+- email (nullable)
+- features (json, nullable)
+- is_main (boolean)
+- is_active (boolean)
+- timestamps
+- soft deletes
+```
+
+#### 7.2 Online Enrollment
+```php
+enrollment_applications
+- id
+- branch_id
+- program (enum: nursery, primary, secondary)
+- // Student fields
+- surname, first_name, middle_name
+- gender, dob, place_of_birth
+- address, state_of_origin, lga, religion
+- previous_school, last_class_passed
+- blood_group, genotype, medical_conditions, allergies
+- // Parent fields
+- parent_name, parent_email, parent_phone
+- occupation, relationship, parent_address
+- status (pending, accepted, rejected, cancelled)
+- reviewed_by, reviewed_at, rejection_reason
+- student_id (nullable – filled on acceptance)
+- timestamps
+```
+
+On acceptance → create `Student` + `Guardian` records and link them.
+
+#### 7.3 Key Academic Models
+- `AcademicSession` / `AcademicYear`
+- `Program` (nursery, primary, secondary) – can be simple enum or table
+- `ClassModel` (avoid `Class` reserved word)
+- `Section`
+- `Subject`
+- `Student`
+- `StudentClass` (pivot – supports multiple classes per student)
+- `TeacherSubject` / ClassTeacher assignments
+- `Classroom`
+- `ClassRoutine` / Timetable entries
+
+#### 7.4 Teaching & Learning
+- `LessonPlan`
+- `Lesson` / `Topic`
+- `Homework` + `HomeworkSubmission` + evaluation
+- `Assignment`
+- `Syllabus`
+- `StudyMaterial` (with file metadata)
+
+#### 7.5 Attendance
+- `StudentAttendance`
+- `StaffAttendance`
+- Support both daily and subject-wise attendance.
+
+#### 7.6 Examinations
+- `ExamType`
+- `Exam`
+- `ExamSchedule`
+- `ExamAttendance`
+- `Mark`
+- `GradeScale`
+- `OnlineExam`
+- `Question` (type: mcq, true_false, fill_blank)
+- `QuestionOption`
+- `OnlineExamAttempt` + answers
+- Final mark calculation rules stored on Exam or ExamType.
+
+#### 7.7 Fees (Basic)
+- `FeeGroup`
+- `FeeType`
+- `FeeMaster`
+- `FeeDiscount`
+- `Invoice`
+- `Payment`
+- `PaymentMethod`
+- `BankAccount`
+
+#### 7.8 Certificates & ID Cards
+- `CertificateTemplate` (optional)
+- Generated PDFs stored or generated on-the-fly.
+- `StudentIdCard` log (optional).
+
+#### 7.9 Users & People
+- `User` (Laravel default + profile fields)
+- `Staff` (extends or linked to User)
+- `Guardian` (linked to User + Students)
+- `Student` (linked to User)
+
+---
+
+### 8. Module Responsibilities (Backend)
+
+| Module              | Main Responsibilities |
+|---------------------|-----------------------|
+| Branch              | CRUD, activation, feature flags |
+| Enrollment          | Public submit, admin review, accept/reject, convert to student |
+| Academic Structure  | Sessions, Classes, Sections, Subjects, Routines, Assignments of teachers |
+| Students            | Full lifecycle, promotion, multi-class assignment |
+| Teaching            | Lesson plans, homework, assignments, syllabus, study materials + file handling |
+| Attendance          | Marking, reports, subject-wise |
+| Examinations        | Setup, schedules, marks entry, online exams, question bank, final mark calculation |
+| Fees                | Masters, invoices, collection, basic reports |
+| Certificates        | Generate PDF certificates & ID cards |
+| Reports             | Student, attendance, exam, fee, login reports |
+| Admin               | Roles, permissions, settings, academic year, holidays |
+
+---
+
+### 9. API Design Conventions
+
+- Base URL: `/api/v1/`
+- RESTful resources where possible.
+- Use Form Requests for validation.
+- Consistent JSON response envelope:
+
+```json
+{
+  "success": true,
+  "message": "Optional message",
+  "data": { ... },
+  "meta": { ... } // pagination, etc.
+}
+```
+
+- Pagination: Laravel default (`page`, `per_page`).
+- Filtering & sorting via query parameters.
+- Branch context:  
+  - Either via `X-Branch-Id` header or `branch_id` query/body parameter.  
+  - Middleware enforces access.
+
+**Key Public Endpoints (no auth)**
+- `POST /api/v1/enrollments` — Online enrollment submission
+
+**Protected Endpoints**
+- All other resources under auth + permission checks.
+
+---
+
+### 10. File Handling
+- Disk: `private` (local or S3-compatible or  cloudinary).
+- Allowed MIME types for study materials: jpg, png, jpeg, pdf, doc, docx, mp4, mp3.
+- Store original filename + generated path + mime + size.
+- Access via temporary signed URLs.
+- Virus scanning: queue job (optional in MVP 1, recommended).
+
+---
+
+### 11. Background Jobs
+Use queues for:
+- Sending enrollment confirmation emails/SMS
+- Mark notification SMS
+- Heavy report generation
+- PDF certificate generation (if slow)
+- File processing
+
+---
+
+### 12. Security Requirements
+- All endpoints (except public enrollment) require authentication.
+- Policies enforce both permission and branch ownership.
+- Mass assignment protection.
+- Rate limiting on login and public enrollment.
+- Sensitive actions logged (enrollment decision, mark edits, fee payments, role changes).
+- HTTPS only in production.
+- Secrets in `.env` / vault.
+
+---
+
+### 13. Database Seeding (MVP 1)
+- Super Admin user
+- Default roles & permissions
+- At least two branches (`gra`, `aduwawa`)
+- Sample academic session
+- Basic grade scales
+- Default settings
+
+---
+
+### 14. Suggested Folder Structure (Laravel)
+
+```
+app/
+├── Actions/           # Single-purpose business actions
+├── Http/
+│   ├── Controllers/Api/V1/
+│   ├── Middleware/
+│   ├── Requests/
+│   └── Resources/     # API Resources
+├── Models/
+├── Policies/
+├── Services/
+└── ...
+```
+
+---
+
+### 15. Open Items / Decisions Needed Soon
+- Exact final mark calculation rules (weighted average, best of, etc.)
+- ID generation strategy for Students (auto-generated admission numbers)
+- Whether Programs are hard-coded enums or a database table
+- PDF library choice (dompdf vs snappy/wkhtmltopdf)
+- Queue driver for production (Redis recommended)
+- Exact permission list (to be finalized during implementation)
+
+---
+
+### 16. Immediate Next Steps for Backend Development
+
+1. Install Sanctum + Spatie Permission.
+2. Create `Branch` model + migration + seeder.
+3. Implement Authentication (login, logout, me, switch-branch).
+4. Build Enrollment module (public store + admin review flow).
+5. Build core Academic models (Session, Class, Section, Subject, Student).
+6. Proceed module by module following the priority order above.
