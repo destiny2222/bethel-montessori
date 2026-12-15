@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Profile Setup - DormMatch</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;700;800&amp;family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+      tailwind.config = {
+        darkMode: "class",
+        theme: {
+          extend: {
+            colors: {
+              "on-tertiary-fixed-variant": "#005049",
+              "inverse-on-surface": "#eff1f3",
+              "outline": "#757682",
+              "surface-container-lowest": "#ffffff",
+              "secondary-fixed-dim": "#c3c0ff",
+              "on-error-container": "#93000a",
+              "tertiary-container": "#004942",
+              "on-secondary-container": "#fffbff",
+              "on-primary-fixed": "#00164e",
+              "background": "#f7f9fb",
+              "error": "#ba1a1a",
+              "tertiary-fixed": "#89f5e7",
+              "on-tertiary-fixed": "#00201d",
+              "on-surface": "#191c1e",
+              "inverse-primary": "#b6c4ff",
+              "surface-container-high": "#e6e8ea",
+              "on-tertiary-container": "#4ebdb0",
+              "on-tertiary": "#ffffff",
+              "on-primary-container": "#90a8ff",
+              "secondary": "#4b41e1",
+              "tertiary-fixed-dim": "#6bd8cb",
+              "surface-variant": "#e0e3e5",
+              "surface-container": "#eceef0",
+              "primary": "#00236f",
+              "error-container": "#ffdad6",
+              "primary-container": "#1e3a8a",
+              "on-primary-fixed-variant": "#264191",
+              "surface-container-low": "#f2f4f6",
+              "on-secondary-fixed-variant": "#3323cc",
+              "on-surface-variant": "#444651",
+              "surface-container-highest": "#e0e3e5",
+              "surface": "#f7f9fb",
+              "on-background": "#191c1e",
+              "surface-tint": "#4059aa",
+              "on-primary": "#ffffff",
+              "surface-bright": "#f7f9fb",
+              "secondary-container": "#645efb",
+              "primary-fixed": "#dce1ff",
+              "inverse-surface": "#2d3133",
+              "on-secondary": "#ffffff",
+              "on-secondary-fixed": "#0f0069",
+              "on-error": "#ffffff",
+              "surface-dim": "#d8dadc",
+              "outline-variant": "#c5c5d3",
+              "primary-fixed-dim": "#b6c4ff",
+              "tertiary": "#00312c",
+              "secondary-fixed": "#e2dfff"
+            },
+            fontFamily: {
+              "headline": ["Manrope"],
+              "body": ["Inter"],
+              "label": ["Inter"]
+            },
+            borderRadius: {"DEFAULT": "0.25rem", "lg": "0.5rem", "xl": "0.75rem", "full": "9999px"},
+          },
+        },
+      }
+    </script>
+<style>
+      .material-symbols-outlined {
+        font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+      }
+      .glass-effect {
+        background: rgba(255, 255, 255, 0.8);
+        backdrop-filter: blur(16px);
+      }
+      .no-scrollbar::-webkit-scrollbar {
+        display: none;
+      }
+    </style>
+</head>
+<body class="bg-background font-body text-on-surface">
+<!-- Top Navigation Anchor -->
+<header class="w-full top-0 sticky bg-[#f7f9fb] dark:bg-slate-900 z-40">
+<div class="flex justify-between items-center px-6 py-4 w-full max-w-7xl mx-auto">
+<span class="text-2xl font-black text-[#00236f] dark:text-white tracking-tight font-headline">DormMatch</span>
+<div class="flex gap-4 items-center">
+<button class="text-[#444651] dark:text-slate-400 hover:bg-blue-50 dark:hover:bg-slate-800 transition-colors p-2 rounded-lg">
+<span class="material-symbols-outlined">help_outline</span>
+</button>
+</div>
+</div>
+<div class="bg-[#f2f4f6] dark:bg-slate-800 h-px"></div>
+</header>
+<main class="max-w-7xl mx-auto px-6 py-12 lg:py-20">
+<!-- Progress Stepper Section -->
+<div class="mb-12 max-w-2xl mx-auto">
+<div class="flex items-center justify-between mb-4">
+<div class="flex flex-col items-center">
+<div class="w-10 h-10 rounded-full flex items-center justify-center bg-primary text-on-primary text-sm font-bold">
+<span class="material-symbols-outlined text-sm" style="font-variation-settings: 'FILL' 1;">check</span>
+</div>
+<span class="mt-2 text-[10px] font-bold text-primary font-label uppercase tracking-widest">Basic Info</span>
+</div>
+<div class="flex-1 h-px bg-primary mx-4 -mt-6"></div>
+<div class="flex flex-col items-center">
+<div class="w-10 h-10 rounded-full flex items-center justify-center bg-primary text-on-primary text-sm font-bold">
+<span class="material-symbols-outlined text-sm" style="font-variation-settings: 'FILL' 1;">check</span>
+</div>
+<span class="mt-2 text-[10px] font-bold text-primary font-label uppercase tracking-widest">Verification</span>
+</div>
+<div class="flex-1 h-px bg-outline-variant mx-4 -mt-6"></div>
+<div class="flex flex-col items-center">
+<div class="w-10 h-10 rounded-full flex items-center justify-center bg-secondary text-on-secondary text-sm font-bold ring-4 ring-secondary-container/30">
+                        3
+                    </div>
+<span class="mt-2 text-[10px] font-bold text-secondary font-label uppercase tracking-widest">Profile Setup</span>
+</div>
+</div>
+</div>
+<div class="grid grid-cols-1 lg:grid-cols-12 gap-12 items-start">
+<!-- Main Content Area -->
+<div class="lg:col-span-8 space-y-8">
+<div class="asymmetric-header">
+<h1 class="font-headline font-extrabold text-4xl lg:text-5xl text-primary leading-tight max-w-xl">
+                        Design your campus lifestyle.
+                    </h1>
+<p class="text-on-surface-variant mt-4 text-lg">Tell us who you are beyond the classroom to find your perfect roommate match.</p>
+</div>
+<!-- Profile Photo Section -->
+<div class="bg-surface-container-lowest p-8 rounded-xl space-y-6">
+<div class="flex flex-col md:flex-row items-center gap-8">
+<div class="relative group">
+<div class="w-32 h-32 rounded-xl bg-surface-container-high flex items-center justify-center overflow-hidden">
+<span class="material-symbols-outlined text-4xl text-outline">add_a_photo</span>
+</div>
+<div class="absolute inset-0 bg-primary/20 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center rounded-xl cursor-pointer">
+<span class="text-white text-xs font-bold">UPLOAD</span>
+</div>
+</div>
+<div class="flex-1 space-y-2">
+<h3 class="font-headline font-bold text-xl">Profile Portrait</h3>
+<p class="text-on-surface-variant text-sm">A clear, friendly photo helps matches feel comfortable reaching out. Academic attire or casual campus looks work best!</p>
+<button class="text-secondary text-sm font-bold hover:underline flex items-center gap-2">
+<span class="material-symbols-outlined text-sm">cloud_upload</span> Choose file
+                            </button>
+</div>
+</div>
+</div>
+<!-- Profile Details Form -->
+<div class="bg-surface-container-lowest p-8 rounded-xl space-y-8">
+<div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+<div class="space-y-2">
+<label class="block text-[11px] font-bold text-secondary font-label uppercase tracking-widest">Major / Field of Study</label>
+<input class="w-full bg-surface-container-high border-none rounded-md px-4 py-3 focus:bg-white focus:ring-2 focus:ring-primary/20 transition-all text-on-surface" placeholder="e.g. Computer Science" type="text"/>
+</div>
+<div class="space-y-2">
+<label class="block text-[11px] font-bold text-secondary font-label uppercase tracking-widest">Year of Study</label>
+<select class="w-full bg-surface-container-high border-none rounded-md px-4 py-3 focus:bg-white focus:ring-2 focus:ring-primary/20 transition-all text-on-surface">
+<option>Freshman (1st Year)</option>
+<option>Sophomore (2nd Year)</option>
+<option>Junior (3rd Year)</option>
+<option>Senior (4th Year)</option>
+<option>Graduate Student</option>
+</select>
+</div>
+<div class="md:col-span-2 space-y-2">
+<label class="block text-[11px] font-bold text-secondary font-label uppercase tracking-widest">About Me</label>
+<textarea class="w-full bg-surface-container-high border-none rounded-md px-4 py-3 focus:bg-white focus:ring-2 focus:ring-primary/20 transition-all text-on-surface" placeholder="Share a bit about your hobbies, what you're looking for in a roommate, or your typical weekend..." rows="4"></textarea>
+<span class="block text-[10px] text-on-surface-variant text-right">0 / 500 characters</span>
+</div>
+</div>
+<!-- Living Preferences (Cards/Chips) -->
+<div class="space-y-6 pt-4">
+<h3 class="font-headline font-bold text-2xl flex items-center gap-2">
+<span class="material-symbols-outlined text-secondary">meeting_room</span>
+                            Living Preferences
+                        </h3>
+<!-- Cleanliness -->
+<div class="space-y-4">
+<label class="block text-[11px] font-bold text-on-surface-variant font-label uppercase tracking-widest">Cleanliness Level</label>
+<div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+<button class="p-4 rounded-lg border border-outline-variant hover:border-secondary hover:bg-secondary/5 transition-all text-left flex flex-col gap-2">
+<span class="font-bold text-sm">Clean Freak</span>
+<span class="text-[10px] text-on-surface-variant">Everything must have its place. Weekly deep cleans.</span>
+</button>
+<button class="p-4 rounded-lg border-2 border-secondary bg-secondary/5 transition-all text-left flex flex-col gap-2 ring-2 ring-secondary/10">
+<span class="font-bold text-sm">Average</span>
+<span class="text-[10px] text-on-surface-variant">Clean common areas, slightly lived-in personal space.</span>
+</button>
+<button class="p-4 rounded-lg border border-outline-variant hover:border-secondary hover:bg-secondary/5 transition-all text-left flex flex-col gap-2">
+<span class="font-bold text-sm">Messy-ish</span>
+<span class="text-[10px] text-on-surface-variant">Organized chaos. Cleaning happens when needed.</span>
+</button>
+</div>
+</div>
+<!-- Social Level -->
+<div class="space-y-4">
+<label class="block text-[11px] font-bold text-on-surface-variant font-label uppercase tracking-widest">Social Energy</label>
+<div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+<button class="p-4 rounded-lg border border-outline-variant hover:border-secondary hover:bg-secondary/5 transition-all text-left flex flex-col gap-2">
+<span class="font-bold text-sm">Introvert</span>
+<span class="text-[10px] text-on-surface-variant">Quiet home is my sanctuary. Needs personal space.</span>
+</button>
+<button class="p-4 rounded-lg border border-outline-variant hover:border-secondary hover:bg-secondary/5 transition-all text-left flex flex-col gap-2">
+<span class="font-bold text-sm">Social Butterfly</span>
+<span class="text-[10px] text-on-surface-variant">Always hosting or hanging out. Loves guests.</span>
+</button>
+<button class="p-4 rounded-lg border border-outline-variant hover:border-secondary hover:bg-secondary/5 transition-all text-left flex flex-col gap-2">
+<span class="font-bold text-sm">Selective Socializer</span>
+<span class="text-[10px] text-on-surface-variant">Friendly but values quiet study time during week.</span>
+</button>
+</div>
+</div>
+<!-- Sleep & Habits -->
+<div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+<div class="space-y-4">
+<label class="block text-[11px] font-bold text-on-surface-variant font-label uppercase tracking-widest">Sleep Schedule</label>
+<div class="flex gap-2">
+<button class="flex-1 py-3 px-4 rounded-md border border-outline-variant font-bold text-sm flex items-center justify-center gap-2">
+<span class="material-symbols-outlined text-lg">wb_sunny</span> Early Bird
+                                    </button>
+<button class="flex-1 py-3 px-4 rounded-md border-2 border-primary bg-primary/5 font-bold text-sm flex items-center justify-center gap-2">
+<span class="material-symbols-outlined text-lg">dark_mode</span> Night Owl
+                                    </button>
+</div>
+</div>
+<div class="space-y-4">
+<label class="block text-[11px] font-bold text-on-surface-variant font-label uppercase tracking-widest">Habits</label>
+<div class="flex flex-wrap gap-2">
+<label class="flex items-center gap-2 bg-surface-container-high px-4 py-2 rounded-full cursor-pointer hover:bg-surface-container-highest transition-colors">
+<input class="rounded text-secondary focus:ring-secondary" type="checkbox"/>
+<span class="text-xs font-semibold">Has Pets</span>
+</label>
+<label class="flex items-center gap-2 bg-surface-container-high px-4 py-2 rounded-full cursor-pointer hover:bg-surface-container-highest transition-colors">
+<input class="rounded text-secondary focus:ring-secondary" type="checkbox"/>
+<span class="text-xs font-semibold">Smoker</span>
+</label>
+<label class="flex items-center gap-2 bg-surface-container-high px-4 py-2 rounded-full cursor-pointer hover:bg-surface-container-highest transition-colors">
+<input class="rounded text-secondary focus:ring-secondary" type="checkbox"/>
+<span class="text-xs font-semibold">Vegetarian</span>
+</label>
+</div>
+</div>
+</div>
+</div>
+</div>
+<!-- Actions -->
+<div class="flex flex-col md:flex-row items-center justify-between gap-4 pt-4">
+<button class="w-full md:w-auto text-on-surface-variant font-bold text-sm hover:text-primary transition-colors px-6 py-3">
+                        Skip for now
+                    </button>
+<button class="w-full md:w-auto bg-primary text-on-primary font-bold px-10 py-4 rounded-md hover:bg-primary-container transition-all flex items-center justify-center gap-2 text-lg shadow-lg shadow-primary/20">
+                        Complete Profile
+                        <span class="material-symbols-outlined">arrow_forward</span>
+</button>
+</div>
+</div>
+<!-- Sidebar / Match Score Highlighting -->
+<aside class="lg:col-span-4 sticky top-28 space-y-6">
+<!-- Match Score Card -->
+<div class="bg-primary-container text-white p-8 rounded-xl overflow-hidden relative">
+<div class="relative z-10 space-y-6">
+<div class="flex justify-between items-start">
+<span class="bg-white/20 px-3 py-1 rounded-full text-[10px] font-bold tracking-widest uppercase">Match Logic</span>
+<span class="material-symbols-outlined text-white/40">bolt</span>
+</div>
+<div>
+<h4 class="font-headline font-extrabold text-3xl leading-tight">Your Match Potential is at 45%</h4>
+<p class="text-blue-100 text-sm mt-2">Finish your preferences to unlock 90%+ compatibility scoring with students in your department.</p>
+</div>
+<div class="w-full h-2 bg-white/10 rounded-full overflow-hidden">
+<div class="w-[45%] h-full bg-secondary"></div>
+</div>
+<div class="pt-2">
+<ul class="space-y-3">
+<li class="flex items-center gap-3 text-sm text-blue-50">
+<span class="material-symbols-outlined text-secondary-fixed-dim text-lg">check_circle</span>
+                                    Department filtering
+                                </li>
+<li class="flex items-center gap-3 text-sm text-blue-50/60">
+<span class="material-symbols-outlined text-white/20 text-lg">radio_button_unchecked</span>
+                                    Habit compatibility analysis
+                                </li>
+<li class="flex items-center gap-3 text-sm text-blue-50/60">
+<span class="material-symbols-outlined text-white/20 text-lg">radio_button_unchecked</span>
+                                    Study schedule sync
+                                </li>
+</ul>
+</div>
+</div>
+<!-- Decorative Background Element -->
+<div class="absolute -right-12 -bottom-12 w-48 h-48 bg-secondary rounded-full blur-[80px] opacity-30"></div>
+</div>
+<!-- Trusted Badge -->
+<div class="bg-tertiary-container/10 border-l-4 border-tertiary-container p-6 rounded-r-xl">
+<div class="flex items-start gap-4">
+<span class="material-symbols-outlined text-tertiary-container" style="font-variation-settings: 'FILL' 1;">verified_user</span>
+<div>
+<h5 class="font-bold text-primary text-sm uppercase tracking-tight">Verified Roommate Policy</h5>
+<p class="text-[12px] text-on-surface-variant mt-1">Detailed profiles increase trust. Verified students are 4x more likely to find a roommate within 48 hours.</p>
+</div>
+</div>
+</div>
+<!-- Visual Inspiration Asymmetric -->
+<div class="relative h-64 rounded-xl overflow-hidden group">
+<img alt="group of students" class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700" data-alt="diverse group of college students laughing together in a bright modern campus common area with soft natural lighting" src="https://lh3.googleusercontent.com/aida-public/AB6AXuAvza3izLOLLCsyYmBC8FcAyQREEcki27KHgBG-c1zXPaR5mdURpOzsv-zazHFPSNrLgvY1Vub6w99ddv4FfDcg33WA9I0kTIISXHiSeL2gJrKL5kExGKf_9Fmousl4E1VvR2wruvQwREol6ndIIa6WVgG2dPB6hcaIsgoispb0kN-YYSyLZCgwj7w637EwRtJT7dnXx9RWw3sbDq33Ct1-cB2V8fUXt2RK1qDvVv1CaQBRBJ1Af7pMFU7vmr_g6wYKFNYcvda0kiwV"/>
+<div class="absolute inset-0 bg-gradient-to-t from-primary/80 to-transparent flex items-end p-6">
+<p class="text-white text-sm font-medium italic">"Found my best friend and roommate here last semester!" — Sarah K., Year 2</p>
+</div>
+</div>
+</aside>
+</div>
+</main>
+<!-- Footer Space -->
+<footer class="mt-20 border-t border-outline-variant/20 py-12">
+<div class="max-w-7xl mx-auto px-6 flex flex-col md:flex-row justify-between items-center gap-8">
+<span class="text-lg font-black text-primary/40 tracking-tight font-headline">DormMatch</span>
+<div class="flex gap-8">
+<a class="text-xs font-bold text-on-surface-variant hover:text-primary tracking-widest uppercase" href="#">Privacy</a>
+<a class="text-xs font-bold text-on-surface-variant hover:text-primary tracking-widest uppercase" href="#">Safety</a>
+<a class="text-xs font-bold text-on-surface-variant hover:text-primary tracking-widest uppercase" href="#">Terms</a>
+</div>
+<p class="text-xs text-on-surface-variant/60">© 2024 DormMatch. All Rights Reserved.</p>
+</div>
+</footer>
+</body></html>
