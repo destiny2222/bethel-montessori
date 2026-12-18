@@ -7,20 +7,35 @@ use App\Http\Requests\Fee\StoreFeeTypeRequest;
 use App\Http\Resources\FeeTypeResource;
 use App\Models\FeeType;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 
 class FeeTypeController extends Controller
 {
-    public function index(): AnonymousResourceCollection
+    /**
+     * Display a paginated listing of fee types in the user's accessible branches.
+     */
+    public function index(Request $request): JsonResponse
     {
         Gate::authorize('viewAny', FeeType::class);
 
-        $feeTypes = FeeType::query()->with('feeGroup')->latest()->paginate(25);
+        $perPage = min(max($request->integer('per_page', 25), 1), 100);
 
-        return FeeTypeResource::collection($feeTypes);
+        $feeTypes = FeeType::query()
+            ->accessibleBy($request->user())
+            ->with('feeGroup')
+            ->latest()
+            ->paginate($perPage);
+
+        return $this->successResponse(
+            FeeTypeResource::collection($feeTypes),
+            'Fee types retrieved successfully.',
+        );
     }
 
+    /**
+     * Store a newly created fee type.
+     */
     public function store(StoreFeeTypeRequest $request): JsonResponse
     {
         $branchId = $request->input('branch_id')
@@ -32,33 +47,50 @@ class FeeTypeController extends Controller
             'branch_id' => $branchId,
         ]);
 
-        return (new FeeTypeResource($feeType->load('feeGroup')))
-            ->response()
-            ->setStatusCode(201);
+        return $this->successResponse(
+            new FeeTypeResource($feeType->load('feeGroup')),
+            'Fee type created successfully.',
+            201,
+        );
     }
 
-    public function show(FeeType $feeType): FeeTypeResource
+    /**
+     * Display the specified fee type.
+     */
+    public function show(FeeType $feeType): JsonResponse
     {
         Gate::authorize('view', $feeType);
 
-        return new FeeTypeResource($feeType->load('feeGroup'));
+        return $this->successResponse(
+            new FeeTypeResource($feeType->load('feeGroup')),
+            'Fee type retrieved successfully.',
+        );
     }
 
-    public function update(StoreFeeTypeRequest $request, FeeType $feeType): FeeTypeResource
+    /**
+     * Update the specified fee type.
+     */
+    public function update(StoreFeeTypeRequest $request, FeeType $feeType): JsonResponse
     {
         Gate::authorize('update', $feeType);
 
         $feeType->update($request->validated());
 
-        return new FeeTypeResource($feeType->fresh('feeGroup'));
+        return $this->successResponse(
+            new FeeTypeResource($feeType->fresh('feeGroup')),
+            'Fee type updated successfully.',
+        );
     }
 
+    /**
+     * Remove the specified fee type.
+     */
     public function destroy(FeeType $feeType): JsonResponse
     {
         Gate::authorize('delete', $feeType);
 
         $feeType->delete();
 
-        return response()->json(['message' => 'Fee type deleted successfully.']);
+        return $this->successResponse(null, 'Fee type deleted successfully.');
     }
 }

@@ -29,7 +29,7 @@ class GenerateStudentInvoiceAction
         return DB::transaction(function () use ($data, $creator): Invoice {
             $branch = Branch::query()->findOrFail($data['branch_id']);
             $feeMaster = ! empty($data['fee_master_id'])
-                ? FeeMaster::withoutGlobalScopes()->with('feeType')->findOrFail($data['fee_master_id'])
+                ? FeeMaster::query()->with('feeType')->findOrFail($data['fee_master_id'])
                 : null;
 
             $subtotal = isset($data['subtotal_amount'])
@@ -42,7 +42,7 @@ class GenerateStudentInvoiceAction
 
             $discountAmount = 0.0;
             if (! empty($data['fee_discount_id'])) {
-                $discount = FeeDiscount::withoutGlobalScopes()->findOrFail($data['fee_discount_id']);
+                $discount = FeeDiscount::query()->findOrFail($data['fee_discount_id']);
                 if ($discount->discount_type === 'percentage') {
                     $discountAmount = round($subtotal * ((float) $discount->value / 100), 2);
                 } else {

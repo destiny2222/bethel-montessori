@@ -21,15 +21,7 @@ class GradeScaleController extends Controller
         /** @var User|Admin $user */
         $user = $request->user();
 
-        $query = GradeScale::query()->forBranch();
-
-        if (! $user->isSuperAdmin() && ! app()->bound('current_branch_id')) {
-            $accessibleIds = $user->accessibleBranches()->pluck('id');
-            if ($user->branch_id) {
-                $accessibleIds = $accessibleIds->push($user->branch_id)->unique();
-            }
-            $query->whereIn('branch_id', $accessibleIds);
-        }
+        $query = GradeScale::query()->accessibleBy($user);
 
         $scales = $query->orderByDesc('min_score')->get();
 

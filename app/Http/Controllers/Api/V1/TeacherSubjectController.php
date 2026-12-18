@@ -24,15 +24,7 @@ class TeacherSubjectController extends Controller
 
         $query = TeacherSubject::query()
             ->with(['staff', 'classModel', 'section', 'subject'])
-            ->forBranch();
-
-        if (! $user->isSuperAdmin() && ! app()->bound('current_branch_id')) {
-            $accessibleIds = $user->accessibleBranches()->pluck('id');
-            if ($user->branch_id) {
-                $accessibleIds = $accessibleIds->push($user->branch_id)->unique();
-            }
-            $query->whereIn('branch_id', $accessibleIds);
-        }
+            ->accessibleBy($user);
 
         if ($request->filled('academic_session_id')) {
             $query->where('academic_session_id', $request->string('academic_session_id')->toString());

@@ -10,29 +10,35 @@ use App\Models\Guardian;
 use App\Models\Student;
 use App\Models\StudentIdCard;
 use App\Models\User;
+use App\Services\DocumentPdfService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Gate;
 
 class StudentIdCardController extends Controller
 {
-    public function index(Request $request): AnonymousResourceCollection
+    /**
+     * Display a paginated listing of student ID cards visible to the user.
+     */
+    public function index(Request $request): JsonResponse
     {
         Gate::authorize('viewAny', StudentIdCard::class);
 
-        $query = StudentIdCard::query()->with(['student', 'academicSession']);
+        $query = StudentIdCard::query()
+            ->accessibleBy($request->user())
+            ->with(['student', 'academicSession']);
 
         $user = $request->user();
         if ($user instanceof User && ! $user->hasAnyRole(['super_admin', 'school_admin'])) {
             if ($user->hasRole('student')) {
-                $studentIds = Student::withoutGlobalScopes()
+                $studentIds = Student::query()
                     ->where('user_id', $user->id)
                     ->pluck('id');
                 $query->whereIn('student_id', $studentIds);
             } elseif ($user->hasRole('parent')) {
-                $guardian = Guardian::withoutGlobalScopes()->where('user_id', $user->id)->first();
-                $studentIds = $guardian ? $guardian->students()->withoutGlobalScopes()->pluck('students.id') : collect();
+                $guardian = Guardian::query()->where('user_id', $user->id)->first();
+                $studentIds = $guardian ? $guardian->students()->pluck('students.id') : collect();
                 $query->whereIn('student_id', $studentIds);
             }
         }
@@ -41,12 +47,20 @@ class StudentIdCardController extends Controller
             $query->where('student_id', $request->string('student_id'));
         }
 
-        return StudentIdCardResource::collection($query->latest()->paginate(25));
+        $perPage = min(max($request->integer('per_page', 25), 1), 100);
+
+        return $this->successResponse(
+            StudentIdCardResource::collection($query->latest()->paginate($perPage)),
+            'Student ID cards retrieved successfully.',
+        );
     }
 
+    /**
+     * Generate a new student ID card.
+     */
     public function store(StoreStudentIdCardRequest $request, GenerateStudentIdCardAction $action): JsonResponse
     {
-        $student = Student::withoutGlobalScopes()->findOrFail($request->string('student_id'));
+        $student = Student::query()->findOrFail($request->string('student_id'));
         $branchId = (string) ($request->input('branch_id') ?? $student->branch_id);
 
         Gate::authorize('create', [StudentIdCard::class, $branchId]);
@@ -56,24 +70,45 @@ class StudentIdCardController extends Controller
             'branch_id' => $branchId,
         ], $request->user());
 
-        return (new StudentIdCardResource($idCard))
-            ->response()
-            ->setStatusCode(201);
+        return $this->successResponse(
+            new StudentIdCardResource($idCard),
+            'Student ID card created successfully.',
+            201,
+        );
     }
 
-    public function show(StudentIdCard $studentIdCard): StudentIdCardResource
+    /**
+     * Display the specified student ID card.
+     */
+    public function show(StudentIdCard $studentIdCard): JsonResponse
     {
         Gate::authorize('view', $studentIdCard);
 
-        return new StudentIdCardResource($studentIdCard->load(['student', 'academicSession']));
+        return $this->successResponse(
+            new StudentIdCardResource($studentIdCard->load(['student', 'academicSession'])),
+            'Student ID card retrieved successfully.',
+        );
     }
 
+    /**
+     * Remove the specified student ID card.
+     */
     public function destroy(StudentIdCard $studentIdCard): JsonResponse
     {
         Gate::authorize('delete', $studentIdCard);
 
         $studentIdCard->delete();
 
-        return response()->json(['message' => 'Student ID card deleted successfully.']);
+        return $this->successResponse(null, 'Student ID card deleted successfully.');
+    }
+
+    /**
+     * Download the ID card as a PDF.
+     */
+    public function pdf(StudentIdCard $studentIdCard, DocumentPdfService $pdfService): Response
+    {
+        Gate::authorize('view', $studentIdCard);
+
+        return $pdfService->idCard($studentIdCard)->download($pdfService->filename($studentIdCard->card_number));
     }
 }

@@ -24,15 +24,7 @@ class MarkController extends Controller
         /** @var User|Admin $user */
         $user = $request->user();
 
-        $query = Mark::query()->with(['student', 'subject'])->forBranch();
-
-        if (! $user->isSuperAdmin() && ! app()->bound('current_branch_id')) {
-            $accessibleIds = $user->accessibleBranches()->pluck('id');
-            if ($user->branch_id) {
-                $accessibleIds = $accessibleIds->push($user->branch_id)->unique();
-            }
-            $query->whereIn('branch_id', $accessibleIds);
-        }
+        $query = Mark::query()->with(['student', 'subject'])->accessibleBy($user);
 
         if ($user instanceof User && $user->hasRole('parent') && ! $user->hasAnyRole(['super_admin', 'school_admin', 'teacher', 'accountant'])) {
             $query->whereHas('student.guardians', fn ($q) => $q->where('guardians.user_id', $user->id));

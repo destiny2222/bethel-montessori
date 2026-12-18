@@ -7,20 +7,34 @@ use App\Http\Requests\Fee\StoreBankAccountRequest;
 use App\Http\Resources\BankAccountResource;
 use App\Models\BankAccount;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 
 class BankAccountController extends Controller
 {
-    public function index(): AnonymousResourceCollection
+    /**
+     * Display a paginated listing of bank accounts in the user's accessible branches.
+     */
+    public function index(Request $request): JsonResponse
     {
         Gate::authorize('viewAny', BankAccount::class);
 
-        $bankAccounts = BankAccount::query()->latest()->paginate(25);
+        $perPage = min(max($request->integer('per_page', 25), 1), 100);
 
-        return BankAccountResource::collection($bankAccounts);
+        $bankAccounts = BankAccount::query()
+            ->accessibleBy($request->user())
+            ->latest()
+            ->paginate($perPage);
+
+        return $this->successResponse(
+            BankAccountResource::collection($bankAccounts),
+            'Bank accounts retrieved successfully.',
+        );
     }
 
+    /**
+     * Store a newly created bank account.
+     */
     public function store(StoreBankAccountRequest $request): JsonResponse
     {
         $branchId = $request->input('branch_id')
@@ -32,33 +46,50 @@ class BankAccountController extends Controller
             'branch_id' => $branchId,
         ]);
 
-        return (new BankAccountResource($bankAccount))
-            ->response()
-            ->setStatusCode(201);
+        return $this->successResponse(
+            new BankAccountResource($bankAccount),
+            'Bank account created successfully.',
+            201,
+        );
     }
 
-    public function show(BankAccount $bankAccount): BankAccountResource
+    /**
+     * Display the specified bank account.
+     */
+    public function show(BankAccount $bankAccount): JsonResponse
     {
         Gate::authorize('view', $bankAccount);
 
-        return new BankAccountResource($bankAccount);
+        return $this->successResponse(
+            new BankAccountResource($bankAccount),
+            'Bank account retrieved successfully.',
+        );
     }
 
-    public function update(StoreBankAccountRequest $request, BankAccount $bankAccount): BankAccountResource
+    /**
+     * Update the specified bank account.
+     */
+    public function update(StoreBankAccountRequest $request, BankAccount $bankAccount): JsonResponse
     {
         Gate::authorize('update', $bankAccount);
 
         $bankAccount->update($request->validated());
 
-        return new BankAccountResource($bankAccount->fresh());
+        return $this->successResponse(
+            new BankAccountResource($bankAccount->fresh()),
+            'Bank account updated successfully.',
+        );
     }
 
+    /**
+     * Remove the specified bank account.
+     */
     public function destroy(BankAccount $bankAccount): JsonResponse
     {
         Gate::authorize('delete', $bankAccount);
 
         $bankAccount->delete();
 
-        return response()->json(['message' => 'Bank account deleted successfully.']);
+        return $this->successResponse(null, 'Bank account deleted successfully.');
     }
 }

@@ -26,10 +26,10 @@ class GenerateStudentCertificateAction
     {
         return DB::transaction(function () use ($data, $issuer): IssuedCertificate {
             $branch = Branch::query()->findOrFail($data['branch_id']);
-            $student = Student::withoutGlobalScopes()->findOrFail($data['student_id']);
+            $student = Student::query()->findOrFail($data['student_id']);
 
             $template = ! empty($data['certificate_template_id'])
-                ? CertificateTemplate::withoutGlobalScopes()->findOrFail($data['certificate_template_id'])
+                ? CertificateTemplate::query()->findOrFail($data['certificate_template_id'])
                 : null;
 
             $issueDate = $data['issue_date'] ?? now()->toDateString();
@@ -39,14 +39,16 @@ class GenerateStudentCertificateAction
                 ?? $template?->body_html
                 ?? '<div class="certificate"><h1>Certificate of Achievement</h1><p>This certifies that <strong>{student_name}</strong> ({admission_number}) of <strong>{branch_name}</strong> ({program}) was awarded this certificate on {issue_date}.</p><small>Ref: {certificate_number}</small></div>';
 
-            $renderedHtml = strtr($rawHtml, [
+            $placeholders = [
                 '{student_name}' => trim($student->first_name.' '.($student->middle_name ? $student->middle_name.' ' : '').$student->surname),
                 '{admission_number}' => (string) $student->admission_number,
                 '{program}' => is_object($student->program) ? $student->program->value : (string) $student->program,
                 '{branch_name}' => $branch->name,
                 '{issue_date}' => $issueDate,
                 '{certificate_number}' => $certificateNumber,
-            ]);
+            ];
+
+            $renderedHtml = strtr($rawHtml, array_map(fn (string $value): string => e($value), $placeholders));
 
             $certificate = IssuedCertificate::query()->create([
                 'branch_id' => $branch->id,

@@ -7,23 +7,35 @@ use App\Http\Requests\Fee\StoreFeeMasterRequest;
 use App\Http\Resources\FeeMasterResource;
 use App\Models\FeeMaster;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 
 class FeeMasterController extends Controller
 {
-    public function index(): AnonymousResourceCollection
+    /**
+     * Display a paginated listing of fee masters in the user's accessible branches.
+     */
+    public function index(Request $request): JsonResponse
     {
         Gate::authorize('viewAny', FeeMaster::class);
 
+        $perPage = min(max($request->integer('per_page', 25), 1), 100);
+
         $feeMasters = FeeMaster::query()
+            ->accessibleBy($request->user())
             ->with(['feeGroup', 'feeType'])
             ->latest()
-            ->paginate(25);
+            ->paginate($perPage);
 
-        return FeeMasterResource::collection($feeMasters);
+        return $this->successResponse(
+            FeeMasterResource::collection($feeMasters),
+            'Fee masters retrieved successfully.',
+        );
     }
 
+    /**
+     * Store a newly created fee master.
+     */
     public function store(StoreFeeMasterRequest $request): JsonResponse
     {
         $branchId = $request->input('branch_id')
@@ -35,33 +47,50 @@ class FeeMasterController extends Controller
             'branch_id' => $branchId,
         ]);
 
-        return (new FeeMasterResource($feeMaster->load(['feeGroup', 'feeType'])))
-            ->response()
-            ->setStatusCode(201);
+        return $this->successResponse(
+            new FeeMasterResource($feeMaster->load(['feeGroup', 'feeType'])),
+            'Fee master created successfully.',
+            201,
+        );
     }
 
-    public function show(FeeMaster $feeMaster): FeeMasterResource
+    /**
+     * Display the specified fee master.
+     */
+    public function show(FeeMaster $feeMaster): JsonResponse
     {
         Gate::authorize('view', $feeMaster);
 
-        return new FeeMasterResource($feeMaster->load(['feeGroup', 'feeType']));
+        return $this->successResponse(
+            new FeeMasterResource($feeMaster->load(['feeGroup', 'feeType'])),
+            'Fee master retrieved successfully.',
+        );
     }
 
-    public function update(StoreFeeMasterRequest $request, FeeMaster $feeMaster): FeeMasterResource
+    /**
+     * Update the specified fee master.
+     */
+    public function update(StoreFeeMasterRequest $request, FeeMaster $feeMaster): JsonResponse
     {
         Gate::authorize('update', $feeMaster);
 
         $feeMaster->update($request->validated());
 
-        return new FeeMasterResource($feeMaster->fresh(['feeGroup', 'feeType']));
+        return $this->successResponse(
+            new FeeMasterResource($feeMaster->fresh(['feeGroup', 'feeType'])),
+            'Fee master updated successfully.',
+        );
     }
 
+    /**
+     * Remove the specified fee master.
+     */
     public function destroy(FeeMaster $feeMaster): JsonResponse
     {
         Gate::authorize('delete', $feeMaster);
 
         $feeMaster->delete();
 
-        return response()->json(['message' => 'Fee master deleted successfully.']);
+        return $this->successResponse(null, 'Fee master deleted successfully.');
     }
 }

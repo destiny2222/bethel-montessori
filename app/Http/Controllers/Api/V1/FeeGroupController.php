@@ -7,20 +7,35 @@ use App\Http\Requests\Fee\StoreFeeGroupRequest;
 use App\Http\Resources\FeeGroupResource;
 use App\Models\FeeGroup;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 
 class FeeGroupController extends Controller
 {
-    public function index(): AnonymousResourceCollection
+    /**
+     * Display a paginated listing of fee groups in the user's accessible branches.
+     */
+    public function index(Request $request): JsonResponse
     {
         Gate::authorize('viewAny', FeeGroup::class);
 
-        $feeGroups = FeeGroup::query()->with('feeTypes')->latest()->paginate(25);
+        $perPage = min(max($request->integer('per_page', 25), 1), 100);
 
-        return FeeGroupResource::collection($feeGroups);
+        $feeGroups = FeeGroup::query()
+            ->accessibleBy($request->user())
+            ->with('feeTypes')
+            ->latest()
+            ->paginate($perPage);
+
+        return $this->successResponse(
+            FeeGroupResource::collection($feeGroups),
+            'Fee groups retrieved successfully.',
+        );
     }
 
+    /**
+     * Store a newly created fee group.
+     */
     public function store(StoreFeeGroupRequest $request): JsonResponse
     {
         $branchId = $request->input('branch_id')
@@ -32,33 +47,50 @@ class FeeGroupController extends Controller
             'branch_id' => $branchId,
         ]);
 
-        return (new FeeGroupResource($feeGroup))
-            ->response()
-            ->setStatusCode(201);
+        return $this->successResponse(
+            new FeeGroupResource($feeGroup),
+            'Fee group created successfully.',
+            201,
+        );
     }
 
-    public function show(FeeGroup $feeGroup): FeeGroupResource
+    /**
+     * Display the specified fee group.
+     */
+    public function show(FeeGroup $feeGroup): JsonResponse
     {
         Gate::authorize('view', $feeGroup);
 
-        return new FeeGroupResource($feeGroup->load('feeTypes'));
+        return $this->successResponse(
+            new FeeGroupResource($feeGroup->load('feeTypes')),
+            'Fee group retrieved successfully.',
+        );
     }
 
-    public function update(StoreFeeGroupRequest $request, FeeGroup $feeGroup): FeeGroupResource
+    /**
+     * Update the specified fee group.
+     */
+    public function update(StoreFeeGroupRequest $request, FeeGroup $feeGroup): JsonResponse
     {
         Gate::authorize('update', $feeGroup);
 
         $feeGroup->update($request->validated());
 
-        return new FeeGroupResource($feeGroup->fresh('feeTypes'));
+        return $this->successResponse(
+            new FeeGroupResource($feeGroup->fresh('feeTypes')),
+            'Fee group updated successfully.',
+        );
     }
 
+    /**
+     * Remove the specified fee group.
+     */
     public function destroy(FeeGroup $feeGroup): JsonResponse
     {
         Gate::authorize('delete', $feeGroup);
 
         $feeGroup->delete();
 
-        return response()->json(['message' => 'Fee group deleted successfully.']);
+        return $this->successResponse(null, 'Fee group deleted successfully.');
     }
 }

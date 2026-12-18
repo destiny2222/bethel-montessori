@@ -23,15 +23,7 @@ class ClassModelController extends Controller
         /** @var User|Admin $user */
         $user = $request->user();
 
-        $query = ClassModel::query()->with(['sections', 'subjects'])->forBranch();
-
-        if (! $user->isSuperAdmin() && ! app()->bound('current_branch_id')) {
-            $accessibleIds = $user->accessibleBranches()->pluck('id');
-            if ($user->branch_id) {
-                $accessibleIds = $accessibleIds->push($user->branch_id)->unique();
-            }
-            $query->whereIn('branch_id', $accessibleIds);
-        }
+        $query = ClassModel::query()->with(['sections', 'subjects'])->accessibleBy($user);
 
         if ($request->filled('program')) {
             $query->where('program', $request->string('program')->toString());

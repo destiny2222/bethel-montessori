@@ -26,7 +26,7 @@ class RecordFeePaymentAction
     public function execute(array $data, ?Authenticatable $collector = null): Payment
     {
         return DB::transaction(function () use ($data, $collector): Payment {
-            $invoice = Invoice::withoutGlobalScopes()->lockForUpdate()->findOrFail($data['invoice_id']);
+            $invoice = Invoice::query()->lockForUpdate()->findOrFail($data['invoice_id']);
 
             if ($invoice->status === 'cancelled') {
                 throw ValidationException::withMessages([

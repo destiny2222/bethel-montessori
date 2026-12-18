@@ -84,7 +84,7 @@ class VerifyOnlinePaymentAction
 
             // If linked to an Invoice, settle the Invoice and create a Payment receipt
             if ($transaction->invoice_id !== null) {
-                $paymentMethod = PaymentMethod::withoutGlobalScopes()->firstOrCreate(
+                $paymentMethod = PaymentMethod::query()->firstOrCreate(
                     [
                         'branch_id' => $transaction->branch_id,
                         'code' => $provider->paymentMethodCode(),

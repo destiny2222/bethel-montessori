@@ -22,11 +22,16 @@ class EvaluateHomeworkSubmissionRequest extends FormRequest
      */
     public function rules(): array
     {
-        /** @var Homework $homework */
+        /** @var Homework|null $homework */
         $homework = $this->route('homework');
 
         return [
-            'marks_obtained' => ['required', 'numeric', 'min:0', 'max:'.((float) $homework->max_marks)],
+            'marks_obtained' => array_filter([
+                'required',
+                'numeric',
+                'min:0',
+                $homework?->max_marks !== null ? 'max:'.((float) $homework->max_marks) : null,
+            ]),
             'evaluation_remarks' => ['nullable', 'string', 'max:2000'],
         ];
     }

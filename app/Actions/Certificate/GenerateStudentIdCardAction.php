@@ -24,7 +24,7 @@ class GenerateStudentIdCardAction
     {
         return DB::transaction(function () use ($data, $issuer): StudentIdCard {
             $branch = Branch::query()->findOrFail($data['branch_id']);
-            $student = Student::withoutGlobalScopes()->findOrFail($data['student_id']);
+            $student = Student::query()->findOrFail($data['student_id']);
 
             $issueDate = $data['issue_date'] ?? now()->toDateString();
             $expiryDate = $data['expiry_date'] ?? now()->addYear()->toDateString();

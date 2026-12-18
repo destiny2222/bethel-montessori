@@ -22,15 +22,7 @@ class ClassroomController extends Controller
         /** @var User|Admin $user */
         $user = $request->user();
 
-        $query = Classroom::query()->forBranch();
-
-        if (! $user->isSuperAdmin() && ! app()->bound('current_branch_id')) {
-            $accessibleIds = $user->accessibleBranches()->pluck('id');
-            if ($user->branch_id) {
-                $accessibleIds = $accessibleIds->push($user->branch_id)->unique();
-            }
-            $query->whereIn('branch_id', $accessibleIds);
-        }
+        $query = Classroom::query()->accessibleBy($user);
 
         $perPage = min(max($request->integer('per_page', 15), 1), 100);
         $classrooms = $query->orderBy('name')->paginate($perPage);

@@ -180,7 +180,7 @@ class SuperAdminDashboardController extends Controller
     {
         $branchId = $this->activeBranchId();
 
-        $query = EnrollmentApplication::withoutGlobalScopes()
+        $query = EnrollmentApplication::query()
             ->with(['branch', 'student', 'paymentTransactions'])
             ->when($branchId, fn ($q) => $q->where('branch_id', $branchId))
             ->when($request->filled('status'), fn ($q) => $q->where('status', $request->string('status')))
@@ -209,7 +209,7 @@ class SuperAdminDashboardController extends Controller
         string $id,
         ReviewEnrollmentApplicationAction $action,
     ): RedirectResponse {
-        $enrollment = EnrollmentApplication::withoutGlobalScopes()->findOrFail($id);
+        $enrollment = EnrollmentApplication::query()->findOrFail($id);
         $reviewer = Auth::guard('admin')->user();
         $decision = $request->string('action')->toString();
 
@@ -233,7 +233,7 @@ class SuperAdminDashboardController extends Controller
     {
         $branchId = $this->activeBranchId();
 
-        $students = Student::withoutGlobalScopes()
+        $students = Student::query()
             ->with(['branch', 'guardians', 'studentClasses.classModel', 'studentClasses.section'])
             ->when($branchId, fn ($q) => $q->where('branch_id', $branchId))
             ->when($request->filled('program'), fn ($q) => $q->where('program', $request->string('program')))
@@ -250,15 +250,15 @@ class SuperAdminDashboardController extends Controller
             ->withQueryString();
 
         $branches = Branch::query()->orderBy('name')->get();
-        $sessions = AcademicSession::withoutGlobalScopes()
+        $sessions = AcademicSession::query()
             ->when($branchId, fn ($q) => $q->where('branch_id', $branchId))
             ->orderByDesc('is_current')
             ->get();
-        $classes = ClassModel::withoutGlobalScopes()
+        $classes = ClassModel::query()
             ->when($branchId, fn ($q) => $q->where('branch_id', $branchId))
             ->orderBy('name')
             ->get();
-        $sections = Section::withoutGlobalScopes()
+        $sections = Section::query()
             ->when($branchId, fn ($q) => $q->where('branch_id', $branchId))
             ->orderBy('name')
             ->get();
@@ -291,7 +291,7 @@ class SuperAdminDashboardController extends Controller
             $photoPath = $request->file('profile_picture')->store('student-passports', 'public');
         }
 
-        Student::withoutGlobalScopes()->create([
+        Student::query()->create([
             ...$validated,
             'dob' => $validated['dob'] ?? now()->subYears(8)->toDateString(),
             'address' => $validated['address'] ?? $branch->address ?? 'Lagos, Nigeria',
@@ -306,7 +306,7 @@ class SuperAdminDashboardController extends Controller
 
     public function assignStudentClass(Request $request, string $id, EnrollAndPromoteStudentAction $action): RedirectResponse
     {
-        $student = Student::withoutGlobalScopes()->findOrFail($id);
+        $student = Student::query()->findOrFail($id);
 
         $validated = $request->validate([
             'academic_session_id' => ['required', 'uuid', 'exists:academic_sessions,id'],
@@ -330,7 +330,7 @@ class SuperAdminDashboardController extends Controller
     {
         $branchId = $this->activeBranchId();
 
-        $staffMembers = Staff::withoutGlobalScopes()
+        $staffMembers = Staff::query()
             ->with(['branch', 'user'])
             ->when($branchId, fn ($q) => $q->where('branch_id', $branchId))
             ->latest()
@@ -381,10 +381,10 @@ class SuperAdminDashboardController extends Controller
         $user->assignRole($validated['role']);
         $user->branches()->syncWithoutDetaching([$branch->id]);
 
-        $count = Staff::withoutGlobalScopes()->withTrashed()->where('branch_id', $branch->id)->count() + 1;
+        $count = Staff::query()->withTrashed()->where('branch_id', $branch->id)->count() + 1;
         $employeeId = strtoupper($branch->code).'/STF/'.now()->format('Y').'/'.str_pad((string) $count, 4, '0', STR_PAD_LEFT);
 
-        Staff::withoutGlobalScopes()->create([
+        Staff::query()->create([
             'branch_id' => $branch->id,
             'user_id' => $user->id,
             'employee_number' => $employeeId,
@@ -408,7 +408,7 @@ class SuperAdminDashboardController extends Controller
     {
         $branchId = $this->activeBranchId();
 
-        $guardians = Guardian::withoutGlobalScopes()
+        $guardians = Guardian::query()
             ->with(['branch', 'students'])
             ->when($branchId, fn ($q) => $q->where('branch_id', $branchId))
             ->latest()
@@ -429,25 +429,25 @@ class SuperAdminDashboardController extends Controller
         $branchId = $this->activeBranchId();
 
         $branches = Branch::query()->orderBy('name')->get();
-        $sessions = AcademicSession::withoutGlobalScopes()
+        $sessions = AcademicSession::query()
             ->with('branch')
             ->when($branchId, fn ($q) => $q->where('branch_id', $branchId))
             ->latest('start_date')
             ->get();
 
-        $classes = ClassModel::withoutGlobalScopes()
+        $classes = ClassModel::query()
             ->with(['branch', 'sections'])
             ->when($branchId, fn ($q) => $q->where('branch_id', $branchId))
             ->orderBy('name')
             ->get();
 
-        $subjects = Subject::withoutGlobalScopes()
+        $subjects = Subject::query()
             ->with('branch')
             ->when($branchId, fn ($q) => $q->where('branch_id', $branchId))
             ->orderBy('name')
             ->get();
 
-        $classrooms = Classroom::withoutGlobalScopes()
+        $classrooms = Classroom::query()
             ->with('branch')
             ->when($branchId, fn ($q) => $q->where('branch_id', $branchId))
             ->orderBy('name')
@@ -467,12 +467,12 @@ class SuperAdminDashboardController extends Controller
         ]);
 
         if ($request->boolean('is_current')) {
-            AcademicSession::withoutGlobalScopes()
+            AcademicSession::query()
                 ->where('branch_id', $validated['branch_id'])
                 ->update(['is_current' => false]);
         }
 
-        AcademicSession::withoutGlobalScopes()->create([
+        AcademicSession::query()->create([
             ...$validated,
             'is_current' => $request->boolean('is_current'),
         ]);
@@ -488,7 +488,7 @@ class SuperAdminDashboardController extends Controller
             'program' => ['required', Rule::enum(Program::class)],
         ]);
 
-        ClassModel::withoutGlobalScopes()->create($validated);
+        ClassModel::query()->create($validated);
 
         return back()->with('success', 'Class created successfully.');
     }
@@ -502,7 +502,7 @@ class SuperAdminDashboardController extends Controller
             'capacity' => ['nullable', 'integer', 'min:1'],
         ]);
 
-        Section::withoutGlobalScopes()->create($validated);
+        Section::query()->create($validated);
 
         return back()->with('success', 'Section created successfully.');
     }
@@ -516,7 +516,7 @@ class SuperAdminDashboardController extends Controller
             'type' => ['required', 'in:theory,practical,both'],
         ]);
 
-        Subject::withoutGlobalScopes()->create($validated);
+        Subject::query()->create($validated);
 
         return back()->with('success', 'Subject created successfully.');
     }
@@ -529,7 +529,7 @@ class SuperAdminDashboardController extends Controller
             'capacity' => ['nullable', 'integer', 'min:1'],
         ]);
 
-        Classroom::withoutGlobalScopes()->create($validated);
+        Classroom::query()->create($validated);
 
         return back()->with('success', 'Classroom created successfully.');
     }
@@ -564,24 +564,24 @@ class SuperAdminDashboardController extends Controller
         $branchId = $this->activeBranchId();
 
         $branches = Branch::query()->orderBy('name')->get();
-        $sessions = AcademicSession::withoutGlobalScopes()
+        $sessions = AcademicSession::query()
             ->when($branchId, fn ($q) => $q->where('branch_id', $branchId))
             ->get();
-        $examTypes = ExamType::withoutGlobalScopes()
+        $examTypes = ExamType::query()
             ->with('branch')
             ->when($branchId, fn ($q) => $q->where('branch_id', $branchId))
             ->get();
-        $exams = Exam::withoutGlobalScopes()
+        $exams = Exam::query()
             ->with(['branch', 'academicSession', 'examType'])
             ->when($branchId, fn ($q) => $q->where('branch_id', $branchId))
             ->latest()
             ->get();
-        $gradeScales = GradeScale::withoutGlobalScopes()
+        $gradeScales = GradeScale::query()
             ->with('branch')
             ->when($branchId, fn ($q) => $q->where('branch_id', $branchId))
             ->orderByDesc('min_score')
             ->get();
-        $onlineExams = OnlineExam::withoutGlobalScopes()
+        $onlineExams = OnlineExam::query()
             ->with(['branch', 'classModel', 'subject'])
             ->when($branchId, fn ($q) => $q->where('branch_id', $branchId))
             ->latest()
@@ -616,14 +616,14 @@ class SuperAdminDashboardController extends Controller
         ]);
 
         if (empty($validated['exam_type_id'])) {
-            $examType = ExamType::withoutGlobalScopes()->firstOrCreate(
+            $examType = ExamType::query()->firstOrCreate(
                 ['branch_id' => $validated['branch_id'], 'name' => 'Terminal Examination'],
                 ['calculation_rules' => ['mode' => 'sum'], 'is_active' => true],
             );
             $validated['exam_type_id'] = $examType->id;
         }
 
-        Exam::withoutGlobalScopes()->create([
+        Exam::query()->create([
             ...$validated,
             'is_published' => true,
         ]);
@@ -640,30 +640,30 @@ class SuperAdminDashboardController extends Controller
         $branchId = $this->activeBranchId();
 
         $branches = Branch::query()->orderBy('name')->get();
-        $sessions = AcademicSession::withoutGlobalScopes()
+        $sessions = AcademicSession::query()
             ->when($branchId, fn ($q) => $q->where('branch_id', $branchId))
             ->get();
-        $students = Student::withoutGlobalScopes()
+        $students = Student::query()
             ->when($branchId, fn ($q) => $q->where('branch_id', $branchId))
             ->orderBy('surname')
             ->get();
-        $feeGroups = FeeGroup::withoutGlobalScopes()
+        $feeGroups = FeeGroup::query()
             ->with('branch')
             ->when($branchId, fn ($q) => $q->where('branch_id', $branchId))
             ->get();
-        $feeTypes = FeeType::withoutGlobalScopes()
+        $feeTypes = FeeType::query()
             ->with(['branch', 'feeGroup'])
             ->when($branchId, fn ($q) => $q->where('branch_id', $branchId))
             ->get();
-        $feeDiscounts = FeeDiscount::withoutGlobalScopes()
+        $feeDiscounts = FeeDiscount::query()
             ->when($branchId, fn ($q) => $q->where('branch_id', $branchId))
             ->get();
-        $invoices = Invoice::withoutGlobalScopes()
+        $invoices = Invoice::query()
             ->with(['branch', 'student', 'payments'])
             ->when($branchId, fn ($q) => $q->where('branch_id', $branchId))
             ->latest()
             ->paginate(20);
-        $payments = Payment::withoutGlobalScopes()
+        $payments = Payment::query()
             ->with(['branch', 'student', 'invoice'])
             ->when($branchId, fn ($q) => $q->where('branch_id', $branchId))
             ->latest()
@@ -787,22 +787,22 @@ class SuperAdminDashboardController extends Controller
         $branchId = $this->activeBranchId();
 
         $branches = Branch::query()->orderBy('name')->get();
-        $students = Student::withoutGlobalScopes()
+        $students = Student::query()
             ->when($branchId, fn ($q) => $q->where('branch_id', $branchId))
             ->orderBy('surname')
             ->get();
-        $templates = CertificateTemplate::withoutGlobalScopes()
+        $templates = CertificateTemplate::query()
             ->with('branch')
             ->when($branchId, fn ($q) => $q->where('branch_id', $branchId))
             ->latest()
             ->get();
-        $issuedCertificates = IssuedCertificate::withoutGlobalScopes()
+        $issuedCertificates = IssuedCertificate::query()
             ->with(['branch', 'student', 'template'])
             ->when($branchId, fn ($q) => $q->where('branch_id', $branchId))
             ->latest()
             ->limit(25)
             ->get();
-        $idCards = StudentIdCard::withoutGlobalScopes()
+        $idCards = StudentIdCard::query()
             ->with(['branch', 'student'])
             ->when($branchId, fn ($q) => $q->where('branch_id', $branchId))
             ->latest()
@@ -826,7 +826,7 @@ class SuperAdminDashboardController extends Controller
             'issue_date' => ['required', 'date'],
         ]);
 
-        $student = Student::withoutGlobalScopes()->findOrFail($validated['student_id']);
+        $student = Student::query()->findOrFail($validated['student_id']);
 
         $cert = $action->execute([
             'branch_id' => $student->branch_id,
@@ -846,7 +846,7 @@ class SuperAdminDashboardController extends Controller
             'expiry_date' => ['required', 'date', 'after_or_equal:issue_date'],
         ]);
 
-        $student = Student::withoutGlobalScopes()->findOrFail($validated['student_id']);
+        $student = Student::query()->findOrFail($validated['student_id']);
 
         $card = $action->execute([
             'branch_id' => $student->branch_id,
@@ -868,7 +868,7 @@ class SuperAdminDashboardController extends Controller
             ->where('branch_id', $selectedBranch?->id)
             ->pluck('value', 'key');
 
-        $holidays = Holiday::withoutGlobalScopes()
+        $holidays = Holiday::query()
             ->with('branch')
             ->when($this->activeBranchId(), fn ($q, $b) => $q->where('branch_id', $b))
             ->orderBy('start_date')
@@ -883,8 +883,14 @@ class SuperAdminDashboardController extends Controller
             'branch_id' => ['required', 'uuid', 'exists:branches,id'],
             'school_name' => ['required', 'string', 'max:255'],
             'school_motto' => ['nullable', 'string', 'max:255'],
-            'currency' => ['required', 'string', 'max:10'], 
+            'currency' => ['required', 'string', 'max:10'],
+            'enrollment_fee' => ['nullable', 'numeric', 'min:0'],
             'attendance_mode' => ['required', 'in:daily,subject,both'],
+            ...collect(array_keys(AdmissionProgram::defaultDefinitions()))
+                ->flatMap(fn (string $code): array => [
+                    "{$code}_fee" => ['nullable', 'numeric', 'min:0'],
+                    "{$code}_age" => ['nullable', 'string', 'max:50'],
+                ])->all(),
         ]);
 
         $branchId = $validated['branch_id'];
@@ -892,9 +898,33 @@ class SuperAdminDashboardController extends Controller
             'school_name' => ['group' => 'general', 'value' => $validated['school_name']],
             'school_motto' => ['group' => 'general', 'value' => $validated['school_motto'] ?? ''],
             'currency' => ['group' => 'general', 'value' => $validated['currency']],
-            'enrollment_fee' => ['group' => 'fees', 'value' => (float) $validated['enrollment_fee']],
             'attendance_mode' => ['group' => 'academics', 'value' => $validated['attendance_mode']],
         ];
+
+        if (isset($validated['enrollment_fee'])) {
+            $pairs['enrollment_fee'] = ['group' => 'fees', 'value' => (float) $validated['enrollment_fee']];
+        }
+
+        $currencySymbol = in_array(trim($validated['currency']), ['NGN', '₦'], true) ? '₦' : $validated['currency'].' ';
+        $programDefinitions = [];
+        foreach (AdmissionProgram::defaultDefinitions() as $code => $default) {
+            if (! isset($validated["{$code}_fee"])) {
+                continue;
+            }
+
+            $amount = (int) $validated["{$code}_fee"];
+            $programDefinitions[$code] = [
+                'name' => $default['name'],
+                'age' => $validated["{$code}_age"] ?? $default['age_range'],
+                'fee' => $currencySymbol.number_format($amount),
+                'amount' => $amount,
+            ];
+            $pairs["enrollment_fee_{$code}"] = ['group' => 'fees', 'value' => $amount];
+        }
+
+        if ($programDefinitions !== []) {
+            $pairs['program_defs'] = ['group' => 'enrollment', 'value' => $programDefinitions];
+        }
 
         foreach ($pairs as $key => $meta) {
             Setting::withoutGlobalScopes()->updateOrCreate(
@@ -916,7 +946,7 @@ class SuperAdminDashboardController extends Controller
             'end_date' => ['required', 'date', 'after_or_equal:start_date'],
         ]);
 
-        Holiday::withoutGlobalScopes()->create($validated);
+        Holiday::query()->create($validated);
 
         return back()->with('success', 'Holiday added to academic calendar.');
     }
@@ -941,7 +971,7 @@ class SuperAdminDashboardController extends Controller
         $branches = Branch::query()->orderBy('name')->get();
         $selectedBranch = $branchId ? Branch::query()->find($branchId) : null;
 
-        $programs = AdmissionProgram::withoutGlobalScopes()
+        $programs = AdmissionProgram::query()
             ->with('branch')
             ->when($branchId, fn ($q) => $q->where('branch_id', $branchId)->orWhereNull('branch_id'))
             ->when($request->filled('search'), function ($q) use ($request): void {
@@ -975,7 +1005,7 @@ class SuperAdminDashboardController extends Controller
         $validated['is_active'] = $request->boolean('is_active', true);
         $validated['sort_order'] = (int) ($validated['sort_order'] ?? 0);
 
-        $program = AdmissionProgram::withoutGlobalScopes()->create($validated);
+        $program = AdmissionProgram::query()->create($validated);
 
         return back()->with('success', "Admission program '{$program->name}' created successfully.");
     }

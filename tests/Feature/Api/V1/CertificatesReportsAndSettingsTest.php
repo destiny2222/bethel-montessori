@@ -192,3 +192,29 @@ it('manages settings and holidays and enforces two-layer authorization on settin
         'student_id' => $graStudent->id,
     ])->assertForbidden();
 });
+
+it('reports logins for accessible branches only', function (): void {
+    $gra = Branch::query()->where('code', 'gra')->firstOrFail();
+    $aduwawa = Branch::query()->where('code', 'aduwawa')->firstOrFail();
+
+    $graTeacher = User::factory()->create(['email' => 'gra.teacher@school.test', 'password' => 'secret123', 'branch_id' => $gra->id]);
+    User::factory()->create(['email' => 'aduwawa.teacher@school.test', 'password' => 'secret123', 'branch_id' => $aduwawa->id]);
+
+    foreach (['gra.teacher@school.test', 'gra.teacher@school.test', 'aduwawa.teacher@school.test'] as $email) {
+        $this->postJson('/api/v1/auth/login', ['email' => $email, 'password' => 'secret123'])->assertSuccessful();
+    }
+
+    $schoolAdmin = User::factory()->create(['branch_id' => $gra->id]);
+    $schoolAdmin->assignRole('school_admin');
+    $schoolAdmin->branches()->sync([$gra->id]);
+
+    Sanctum::actingAs($schoolAdmin);
+
+    $this->getJson('/api/v1/reports/logins')
+        ->assertSuccessful()
+        ->assertJsonPath('success', true)
+        ->assertJsonPath('data.total_logins', 2)
+        ->assertJsonPath('data.unique_users', 1)
+        ->assertJsonPath('data.recent_logins.0.actor_name', $graTeacher->name)
+        ->assertJsonPath('data.recent_logins.0.actor_type', 'user');
+});

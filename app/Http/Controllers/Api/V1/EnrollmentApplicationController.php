@@ -13,6 +13,7 @@ use App\Http\Requests\Enrollment\ReviewEnrollmentApplicationRequest;
 use App\Http\Requests\Enrollment\StoreEnrollmentApplicationRequest;
 use App\Http\Resources\EnrollmentApplicationResource;
 use App\Http\Resources\PaymentTransactionResource;
+use App\Mail\EnrollmentApplicationReceivedMail;
 use App\Models\Admin;
 use App\Models\AdmissionProgram;
 use App\Models\Branch;
@@ -23,6 +24,7 @@ use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Mail;
 
 class EnrollmentApplicationController extends Controller
 {
@@ -56,34 +58,7 @@ class EnrollmentApplicationController extends Controller
         $currency = (string) $settings->get('currency', '₦');
         $currencySymbol = ($currency === 'NGN' || $currency === 'NGN ' || $currency === '₦') ? '₦' : ($currency.' ');
 
-        // 1. Check dedicated AdmissionProgram table
-        $dbPrograms = AdmissionProgram::query()
-            ->where('is_active', true)
-            ->when($targetBranchId, function ($q) use ($targetBranchId): void {
-                $q->where('branch_id', $targetBranchId)
-                    ->orWhereNull('branch_id');
-            })
-            ->orderBy('sort_order')
-            ->orderBy('name')
-            ->get();
-
-      
-        if ($dbPrograms->isNotEmpty()) {
-            $programFees = [];
-            foreach ($dbPrograms as $prog) {
-                $amount = (int) $prog->fee_amount;
-                $programFees[$prog->code] = [
-                    'id' => $prog->id,
-                    'name' => $prog->name,
-                    'code' => $prog->code,
-                    'age' => $prog->age_range,
-                    'fee' => $currencySymbol.number_format($amount),
-                    'amount' => $amount,
-                ];
-            }
-        } else {
-             
-        }
+        $programFees = $this->resolveProgramFees($targetBranchId, $settings->all(), $currencySymbol);
 
         $branchesData = [];
         $branchesById = [];
@@ -241,12 +216,9 @@ class EnrollmentApplicationController extends Controller
             ->first();
 
         $programModel = AdmissionProgram::query()
+            ->active()
+            ->forBranch($branchId ?: null)
             ->where('code', $program)
-            ->where('is_active', true)
-            ->when($branchId, function ($q) use ($branchId): void {
-                $q->where('branch_id', $branchId)
-                    ->orWhereNull('branch_id');
-            })
             ->orderByRaw('CASE WHEN branch_id IS NOT NULL THEN 0 ELSE 1 END')
             ->first();
 
@@ -269,6 +241,8 @@ class EnrollmentApplicationController extends Controller
         ]);
 
         $enrollment->load('branch');
+
+        Mail::to($enrollment->parent_email)->queue(new EnrollmentApplicationReceivedMail($enrollment));
 
         return $this->successResponse(
             new EnrollmentApplicationResource($enrollment),
@@ -364,15 +338,7 @@ class EnrollmentApplicationController extends Controller
         /** @var User|Admin $user */
         $user = $request->user();
 
-        $query = EnrollmentApplication::query()->with(['branch', 'student', 'paymentTransactions'])->forBranch();
-
-        if (! $user->isSuperAdmin() && ! app()->bound('current_branch_id')) {
-            $accessibleBranchIds = $user->accessibleBranches()->pluck('id');
-            if ($user->branch_id) {
-                $accessibleBranchIds = $accessibleBranchIds->push($user->branch_id)->unique();
-            }
-            $query->whereIn('branch_id', $accessibleBranchIds);
-        }
+        $query = EnrollmentApplication::query()->with(['branch', 'student', 'paymentTransactions'])->accessibleBy($user);
 
         if ($request->filled('status')) {
             $query->where('status', $request->string('status')->toString());
@@ -470,9 +436,75 @@ class EnrollmentApplicationController extends Controller
         return $this->successResponse(null, 'Enrollment application deleted successfully.');
     }
 
+    /**
+     * Build the public program fee map for a branch.
+     *
+     * Dedicated admission program records take precedence. Otherwise the default
+     * program definitions are overlaid with the branch's `program_defs` setting
+     * and then any per-program `enrollment_fee_{code}` overrides.
+     *
+     * @param  array<string, mixed>  $settings
+     * @return array<string, array{name: string, age: string, fee: string, amount: int, id?: string, code?: string}>
+     */
+    protected function resolveProgramFees(?string $branchId, array $settings, string $currencySymbol): array
+    {
+        $dbPrograms = AdmissionProgram::query()
+            ->active()
+            ->forBranch($branchId)
+            ->orderBy('sort_order')
+            ->orderBy('name')
+            ->get();
+
+        if ($dbPrograms->isNotEmpty()) {
+            return $dbPrograms->mapWithKeys(fn (AdmissionProgram $program): array => [
+                $program->code => [
+                    'id' => $program->id,
+                    'name' => $program->name,
+                    'code' => $program->code,
+                    'age' => (string) $program->age_range,
+                    'fee' => $currencySymbol.number_format((int) $program->fee_amount),
+                    'amount' => (int) $program->fee_amount,
+                ],
+            ])->all();
+        }
+
+        $savedDefinitions = is_array($settings['program_defs'] ?? null) ? $settings['program_defs'] : [];
+        $programFees = [];
+
+        foreach (AdmissionProgram::defaultDefinitions() as $code => $default) {
+            $saved = is_array($savedDefinitions[$code] ?? null) ? $savedDefinitions[$code] : [];
+            $amount = (int) ($saved['amount'] ?? $default['fee_amount']);
+
+            if (is_numeric($settings["enrollment_fee_{$code}"] ?? null)) {
+                $amount = (int) $settings["enrollment_fee_{$code}"];
+            }
+
+            $programFees[$code] = [
+                'name' => (string) ($saved['name'] ?? $default['name']),
+                'age' => (string) ($saved['age'] ?? $default['age_range']),
+                'fee' => $currencySymbol.number_format($amount),
+                'amount' => $amount,
+            ];
+        }
+
+        foreach ($savedDefinitions as $code => $saved) {
+            if (! isset($programFees[$code]) && is_array($saved) && isset($saved['amount'])) {
+                $amount = (int) $saved['amount'];
+                $programFees[$code] = [
+                    'name' => (string) ($saved['name'] ?? $code),
+                    'age' => (string) ($saved['age'] ?? ''),
+                    'fee' => $currencySymbol.number_format($amount),
+                    'amount' => $amount,
+                ];
+            }
+        }
+
+        return $programFees;
+    }
+
     protected function resolveEnrollmentByIdentifier(string $identifier): EnrollmentApplication
     {
-        return EnrollmentApplication::withoutGlobalScopes()
+        return EnrollmentApplication::query()
             ->where('id', $identifier)
             ->orWhere('payment_token', $identifier)
             ->orWhere('application_number', $identifier)

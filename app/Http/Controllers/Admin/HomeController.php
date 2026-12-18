@@ -31,17 +31,17 @@ class HomeController extends Controller
         $totalBranches = Branch::query()->count();
         $activeBranches = Branch::query()->where('is_active', true)->count();
 
-        $studentQuery = Student::withoutGlobalScopes()->when($branchId, fn ($q) => $q->where('branch_id', $branchId));
+        $studentQuery = Student::query()->when($branchId, fn ($q) => $q->where('branch_id', $branchId));
         $totalStudents = (clone $studentQuery)->count();
         $nurseryStudents = (clone $studentQuery)->where('program', Program::Nursery)->count();
         $primaryStudents = (clone $studentQuery)->where('program', Program::Primary)->count();
         $secondaryStudents = (clone $studentQuery)->where('program', Program::Secondary)->count();
 
-        $totalStaff = Staff::withoutGlobalScopes()
+        $totalStaff = Staff::query()
             ->when($branchId, fn ($q) => $q->where('branch_id', $branchId))
             ->count();
 
-        $totalGuardians = Guardian::withoutGlobalScopes()
+        $totalGuardians = Guardian::query()
             ->when($branchId, fn ($q) => $q->where('branch_id', $branchId))
             ->count();
 
@@ -49,28 +49,28 @@ class HomeController extends Controller
             ->when($branchId, fn ($q) => $q->where('branch_id', $branchId))
             ->count();
 
-        $enrollmentQuery = EnrollmentApplication::withoutGlobalScopes()
+        $enrollmentQuery = EnrollmentApplication::query()
             ->when($branchId, fn ($q) => $q->where('branch_id', $branchId));
 
         $pendingEnrollments = (clone $enrollmentQuery)->where('status', EnrollmentStatus::Pending)->count();
         $paidEnrollments = (clone $enrollmentQuery)->where('payment_status', 'paid')->count();
         $acceptedEnrollments = (clone $enrollmentQuery)->where('status', EnrollmentStatus::Accepted)->count();
 
-        $invoiceQuery = Invoice::withoutGlobalScopes()
+        $invoiceQuery = Invoice::query()
             ->when($branchId, fn ($q) => $q->where('branch_id', $branchId));
 
         $totalInvoiced = (float) ((clone $invoiceQuery)->sum('total_amount') ?? 0);
         $totalCollected = (float) ((clone $invoiceQuery)->sum('paid_amount') ?? 0);
         $totalOutstanding = (float) ((clone $invoiceQuery)->sum('balance_amount') ?? 0);
 
-        $recentEnrollments = EnrollmentApplication::withoutGlobalScopes()
+        $recentEnrollments = EnrollmentApplication::query()
             ->with('branch')
             ->when($branchId, fn ($q) => $q->where('branch_id', $branchId))
             ->latest()
             ->limit(6)
             ->get();
 
-        $recentPayments = Payment::withoutGlobalScopes()
+        $recentPayments = Payment::query()
             ->with(['branch', 'student', 'invoice'])
             ->when($branchId, fn ($q) => $q->where('branch_id', $branchId))
             ->latest()

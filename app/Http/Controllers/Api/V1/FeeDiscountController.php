@@ -7,20 +7,34 @@ use App\Http\Requests\Fee\StoreFeeDiscountRequest;
 use App\Http\Resources\FeeDiscountResource;
 use App\Models\FeeDiscount;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 
 class FeeDiscountController extends Controller
 {
-    public function index(): AnonymousResourceCollection
+    /**
+     * Display a paginated listing of fee discounts in the user's accessible branches.
+     */
+    public function index(Request $request): JsonResponse
     {
         Gate::authorize('viewAny', FeeDiscount::class);
 
-        $feeDiscounts = FeeDiscount::query()->latest()->paginate(25);
+        $perPage = min(max($request->integer('per_page', 25), 1), 100);
 
-        return FeeDiscountResource::collection($feeDiscounts);
+        $feeDiscounts = FeeDiscount::query()
+            ->accessibleBy($request->user())
+            ->latest()
+            ->paginate($perPage);
+
+        return $this->successResponse(
+            FeeDiscountResource::collection($feeDiscounts),
+            'Fee discounts retrieved successfully.',
+        );
     }
 
+    /**
+     * Store a newly created fee discount.
+     */
     public function store(StoreFeeDiscountRequest $request): JsonResponse
     {
         $branchId = $request->input('branch_id')
@@ -32,33 +46,50 @@ class FeeDiscountController extends Controller
             'branch_id' => $branchId,
         ]);
 
-        return (new FeeDiscountResource($feeDiscount))
-            ->response()
-            ->setStatusCode(201);
+        return $this->successResponse(
+            new FeeDiscountResource($feeDiscount),
+            'Fee discount created successfully.',
+            201,
+        );
     }
 
-    public function show(FeeDiscount $feeDiscount): FeeDiscountResource
+    /**
+     * Display the specified fee discount.
+     */
+    public function show(FeeDiscount $feeDiscount): JsonResponse
     {
         Gate::authorize('view', $feeDiscount);
 
-        return new FeeDiscountResource($feeDiscount);
+        return $this->successResponse(
+            new FeeDiscountResource($feeDiscount),
+            'Fee discount retrieved successfully.',
+        );
     }
 
-    public function update(StoreFeeDiscountRequest $request, FeeDiscount $feeDiscount): FeeDiscountResource
+    /**
+     * Update the specified fee discount.
+     */
+    public function update(StoreFeeDiscountRequest $request, FeeDiscount $feeDiscount): JsonResponse
     {
         Gate::authorize('update', $feeDiscount);
 
         $feeDiscount->update($request->validated());
 
-        return new FeeDiscountResource($feeDiscount->fresh());
+        return $this->successResponse(
+            new FeeDiscountResource($feeDiscount->fresh()),
+            'Fee discount updated successfully.',
+        );
     }
 
+    /**
+     * Remove the specified fee discount.
+     */
     public function destroy(FeeDiscount $feeDiscount): JsonResponse
     {
         Gate::authorize('delete', $feeDiscount);
 
         $feeDiscount->delete();
 
-        return response()->json(['message' => 'Fee discount deleted successfully.']);
+        return $this->successResponse(null, 'Fee discount deleted successfully.');
     }
 }

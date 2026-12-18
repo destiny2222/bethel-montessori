@@ -23,15 +23,7 @@ class StaffAttendanceController extends Controller
         /** @var User|Admin $user */
         $user = $request->user();
 
-        $query = StaffAttendance::query()->with('staff')->forBranch();
-
-        if (! $user->isSuperAdmin() && ! app()->bound('current_branch_id')) {
-            $accessibleIds = $user->accessibleBranches()->pluck('id');
-            if ($user->branch_id) {
-                $accessibleIds = $accessibleIds->push($user->branch_id)->unique();
-            }
-            $query->whereIn('branch_id', $accessibleIds);
-        }
+        $query = StaffAttendance::query()->with('staff')->accessibleBy($user);
 
         if ($request->filled('staff_id')) {
             $query->where('staff_id', $request->string('staff_id')->toString());

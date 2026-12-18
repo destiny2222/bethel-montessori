@@ -2,7 +2,10 @@
 
 namespace App\Models\Concerns;
 
+use App\Models\Admin;
 use App\Models\Branch;
+use App\Models\User;
+use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -44,5 +47,37 @@ trait BelongsToBranch
         }
 
         return $query;
+    }
+
+    /**
+     * Scope query to the records the given user may see.
+     *
+     * Uses the request's resolved branch context when present; otherwise restricts
+     * to every branch the user can access. Super admins without a branch context
+     * see all branches, and guests see nothing.
+     */
+    #[Scope]
+    protected function accessibleBy(Builder $query, ?Authenticatable $user): Builder
+    {
+        $column = $this->qualifyColumn('branch_id');
+
+        if (app()->bound('current_branch_id')) {
+            return $query->where($column, app('current_branch_id'));
+        }
+
+        if (! $user instanceof User && ! $user instanceof Admin) {
+            return $query->whereRaw('1 = 0');
+        }
+
+        if ($user->isSuperAdmin()) {
+            return $query;
+        }
+
+        $branchIds = $user->accessibleBranches()->pluck('id')
+            ->when($user->branch_id, fn ($ids) => $ids->push($user->branch_id))
+            ->unique()
+            ->values();
+
+        return $query->whereIn($column, $branchIds);
     }
 }

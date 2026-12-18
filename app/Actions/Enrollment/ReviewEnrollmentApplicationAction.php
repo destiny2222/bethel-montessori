@@ -3,6 +3,7 @@
 namespace App\Actions\Enrollment;
 
 use App\Enums\EnrollmentStatus;
+use App\Mail\EnrollmentApplicationReviewedMail;
 use App\Models\Admin;
 use App\Models\Branch;
 use App\Models\EnrollmentApplication;
@@ -11,6 +12,7 @@ use App\Models\Student;
 use App\Models\User;
 use App\Services\AuditLogService;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
@@ -106,7 +108,11 @@ class ReviewEnrollmentApplicationAction
                 branchId: $branch->id,
             );
 
-            return $enrollment->load(['branch', 'student.guardians']);
+            $enrollment->load(['branch', 'student.guardians']);
+
+            Mail::to($enrollment->parent_email)->queue(new EnrollmentApplicationReviewedMail($enrollment));
+
+            return $enrollment;
         });
     }
 
@@ -143,7 +149,11 @@ class ReviewEnrollmentApplicationAction
             branchId: $enrollment->branch_id,
         );
 
-        return $enrollment->load('branch');
+        $enrollment->load('branch');
+
+        Mail::to($enrollment->parent_email)->queue(new EnrollmentApplicationReviewedMail($enrollment));
+
+        return $enrollment;
     }
 
     /**

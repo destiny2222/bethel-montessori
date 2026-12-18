@@ -33,6 +33,39 @@ class AdmissionProgram extends Model
     ];
 
     /**
+     * Default admission program definitions used for seeding and as a fallback
+     * when a branch has no dedicated admission program records.
+     *
+     * @return array<string, array{name: string, age_range: string, fee_amount: float, description: string, sort_order: int}>
+     */
+    public static function defaultDefinitions(): array
+    {
+        return [
+            'nursery' => [
+                'name' => 'Early Years & Nursery',
+                'age_range' => '1.5 – 5 Years',
+                'fee_amount' => 20000.00,
+                'description' => 'Montessori-inspired foundational early childhood development.',
+                'sort_order' => 1,
+            ],
+            'primary' => [
+                'name' => 'Primary Education',
+                'age_range' => '5 – 11 Years',
+                'fee_amount' => 25000.00,
+                'description' => 'Comprehensive primary school curriculum with STEM & creative arts.',
+                'sort_order' => 2,
+            ],
+            'secondary' => [
+                'name' => 'Secondary College',
+                'age_range' => '11 – 17 Years',
+                'fee_amount' => 30000.00,
+                'description' => 'Rigorous college-preparatory junior and senior secondary education.',
+                'sort_order' => 3,
+            ],
+        ];
+    }
+
+    /**
      * Get the attributes that should be cast.
      *
      * @return array<string, string>

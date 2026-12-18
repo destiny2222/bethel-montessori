@@ -26,15 +26,7 @@ class GuardianController extends Controller
         /** @var User|Admin $user */
         $user = $request->user();
 
-        $query = Guardian::query()->with('students')->forBranch();
-
-        if (! $user->isSuperAdmin() && ! app()->bound('current_branch_id')) {
-            $accessibleBranchIds = $user->accessibleBranches()->pluck('id');
-            if ($user->branch_id) {
-                $accessibleBranchIds = $accessibleBranchIds->push($user->branch_id)->unique();
-            }
-            $query->whereIn('branch_id', $accessibleBranchIds);
-        }
+        $query = Guardian::query()->with('students')->accessibleBy($user);
 
         if ($request->filled('search')) {
             $search = $request->string('search')->toString();

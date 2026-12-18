@@ -13,27 +13,31 @@ use App\Models\Student;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Support\Facades\Gate;
 
 class PaymentController extends Controller
 {
-    public function index(Request $request): AnonymousResourceCollection
+    /**
+     * Display a paginated listing of payments visible to the user.
+     */
+    public function index(Request $request): JsonResponse
     {
         Gate::authorize('viewAny', Payment::class);
 
-        $query = Payment::query()->with(['invoice', 'student', 'paymentMethod', 'bankAccount']);
+        $query = Payment::query()
+            ->accessibleBy($request->user())
+            ->with(['invoice', 'student', 'paymentMethod', 'bankAccount']);
 
         $user = $request->user();
         if ($user instanceof User && ! $user->hasAnyRole(['super_admin', 'school_admin', 'accountant'])) {
             if ($user->hasRole('student')) {
-                $studentIds = Student::withoutGlobalScopes()
+                $studentIds = Student::query()
                     ->where('user_id', $user->id)
                     ->pluck('id');
                 $query->whereIn('student_id', $studentIds);
             } elseif ($user->hasRole('parent')) {
-                $guardian = Guardian::withoutGlobalScopes()->where('user_id', $user->id)->first();
-                $studentIds = $guardian ? $guardian->students()->withoutGlobalScopes()->pluck('students.id') : collect();
+                $guardian = Guardian::query()->where('user_id', $user->id)->first();
+                $studentIds = $guardian ? $guardian->students()->pluck('students.id') : collect();
                 $query->whereIn('student_id', $studentIds);
             }
         }
@@ -46,26 +50,42 @@ class PaymentController extends Controller
             $query->where('student_id', $request->string('student_id'));
         }
 
-        return PaymentResource::collection($query->latest()->paginate(25));
+        $perPage = min(max($request->integer('per_page', 25), 1), 100);
+
+        return $this->successResponse(
+            PaymentResource::collection($query->latest()->paginate($perPage)),
+            'Payments retrieved successfully.',
+        );
     }
 
+    /**
+     * Record a manual payment against an invoice.
+     */
     public function store(StorePaymentRequest $request, RecordFeePaymentAction $action): JsonResponse
     {
-        $invoice = Invoice::withoutGlobalScopes()->findOrFail($request->string('invoice_id'));
+        $invoice = Invoice::query()->findOrFail($request->string('invoice_id'));
         Gate::authorize('collect', $invoice);
         Gate::authorize('create', [Payment::class, $invoice->branch_id]);
 
         $payment = $action->execute($request->validated(), $request->user());
 
-        return (new PaymentResource($payment))
-            ->response()
-            ->setStatusCode(201);
+        return $this->successResponse(
+            new PaymentResource($payment),
+            'Payment recorded successfully.',
+            201,
+        );
     }
 
-    public function show(Payment $payment): PaymentResource
+    /**
+     * Display the specified payment.
+     */
+    public function show(Payment $payment): JsonResponse
     {
         Gate::authorize('view', $payment);
 
-        return new PaymentResource($payment->load(['invoice', 'student', 'paymentMethod', 'bankAccount']));
+        return $this->successResponse(
+            new PaymentResource($payment->load(['invoice', 'student', 'paymentMethod', 'bankAccount'])),
+            'Payment retrieved successfully.',
+        );
     }
 }

@@ -25,15 +25,7 @@ class StudyMaterialController extends Controller
         /** @var User|Admin $user */
         $user = $request->user();
 
-        $query = StudyMaterial::query()->forBranch();
-
-        if (! $user->isSuperAdmin() && ! app()->bound('current_branch_id')) {
-            $accessibleIds = $user->accessibleBranches()->pluck('id');
-            if ($user->branch_id) {
-                $accessibleIds = $accessibleIds->push($user->branch_id)->unique();
-            }
-            $query->whereIn('branch_id', $accessibleIds);
-        }
+        $query = StudyMaterial::query()->accessibleBy($user);
 
         if ($request->filled('class_model_id')) {
             $query->where('class_model_id', $request->string('class_model_id')->toString());

@@ -19,25 +19,33 @@ use Illuminate\Support\Facades\Gate;
 
 class OnlinePaymentController extends Controller
 {
+    /**
+     * Initialize an online payment for an invoice.
+     */
     public function initialize(InitializeOnlinePaymentRequest $request, InitializeOnlinePaymentAction $action): JsonResponse
     {
-        $invoice = Invoice::withoutGlobalScopes()->findOrFail($request->string('invoice_id'));
+        $invoice = Invoice::query()->findOrFail($request->string('invoice_id'));
 
         $policy = app(PaymentTransactionPolicy::class);
         if (! $request->user()->hasRole('super_admin') && ! $policy->initiateForInvoice($request->user(), $invoice)) {
-            abort(403, 'You are not authorized to initiate payment for this invoice.');
+            return $this->errorResponse('You are not authorized to initiate payment for this invoice.', 403);
         }
 
         $transaction = $action->execute($request->validated(), $request->user());
 
-        return (new PaymentTransactionResource($transaction))
-            ->response()
-            ->setStatusCode(201);
+        return $this->successResponse(
+            new PaymentTransactionResource($transaction),
+            'Payment initialized successfully.',
+            201,
+        );
     }
 
-    public function verify(string $reference, Request $request, VerifyOnlinePaymentAction $action): PaymentTransactionResource
+    /**
+     * Verify an online payment transaction by its reference.
+     */
+    public function verify(string $reference, Request $request, VerifyOnlinePaymentAction $action): JsonResponse
     {
-        $transaction = PaymentTransaction::withoutGlobalScopes()
+        $transaction = PaymentTransaction::query()
             ->where('reference', $reference)
             ->firstOrFail();
 
@@ -45,9 +53,15 @@ class OnlinePaymentController extends Controller
 
         $verified = $action->execute($reference, $request->user());
 
-        return new PaymentTransactionResource($verified);
+        return $this->successResponse(
+            new PaymentTransactionResource($verified),
+            'Payment verified successfully.',
+        );
     }
 
+    /**
+     * Handle an incoming payment provider webhook.
+     */
     public function webhook(
         string $provider,
         Request $request,
@@ -57,7 +71,7 @@ class OnlinePaymentController extends Controller
         $providerEnum = PaymentProvider::tryFrom(strtolower($provider));
 
         if (! $providerEnum) {
-            return response()->json(['message' => 'Unsupported payment provider.'], 400);
+            return $this->errorResponse('Unsupported payment provider.', 400);
         }
 
         $reference = match ($providerEnum) {
@@ -67,33 +81,33 @@ class OnlinePaymentController extends Controller
         };
 
         if ($reference === '') {
-            return response()->json(['message' => 'Missing transaction reference.'], 400);
+            return $this->errorResponse('Missing transaction reference.', 400);
         }
 
-        $transaction = PaymentTransaction::withoutGlobalScopes()
+        $transaction = PaymentTransaction::query()
             ->where('reference', $reference)
             ->first();
 
         if (! $transaction) {
-            return response()->json(['message' => 'Transaction not found.'], 404);
+            return $this->errorResponse('Transaction not found.', 404);
         }
 
-        $config = PaymentGatewayConfig::withoutGlobalScopes()
+        $config = PaymentGatewayConfig::query()
             ->where('branch_id', $transaction->branch_id)
             ->where('provider', $providerEnum->value)
             ->first();
 
         if (! $config) {
-            return response()->json(['message' => 'Gateway configuration not found.'], 400);
+            return $this->errorResponse('Gateway configuration not found.', 400);
         }
 
         $driver = $gatewayManager->driver($providerEnum);
         if (! $driver->verifyWebhookSignature($request, $config)) {
-            return response()->json(['message' => 'Invalid webhook signature.'], 401);
+            return $this->errorResponse('Invalid webhook signature.', 401);
         }
 
         $verifyAction->execute($reference);
 
-        return response()->json(['status' => 'ok']);
+        return $this->successResponse(['status' => 'ok'], 'Webhook processed successfully.');
     }
 }

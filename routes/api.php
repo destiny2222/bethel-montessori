@@ -12,6 +12,7 @@ use App\Http\Controllers\Api\V1\ClassModelController;
 use App\Http\Controllers\Api\V1\ClassroomController;
 use App\Http\Controllers\Api\V1\ClassRoutineController;
 use App\Http\Controllers\Api\V1\EnrollmentApplicationController;
+use App\Http\Controllers\Api\V1\ExamAttendanceController;
 use App\Http\Controllers\Api\V1\ExamController;
 use App\Http\Controllers\Api\V1\ExamScheduleController;
 use App\Http\Controllers\Api\V1\ExamTypeController;
@@ -33,8 +34,10 @@ use App\Http\Controllers\Api\V1\OnlinePaymentController;
 use App\Http\Controllers\Api\V1\PaymentController;
 use App\Http\Controllers\Api\V1\PaymentGatewayConfigController;
 use App\Http\Controllers\Api\V1\PaymentMethodController;
+use App\Http\Controllers\Api\V1\PermissionController;
 use App\Http\Controllers\Api\V1\QuestionController;
 use App\Http\Controllers\Api\V1\ReportController;
+use App\Http\Controllers\Api\V1\RoleController;
 use App\Http\Controllers\Api\V1\SectionController;
 use App\Http\Controllers\Api\V1\SettingController;
 use App\Http\Controllers\Api\V1\StaffAttendanceController;
@@ -47,18 +50,20 @@ use App\Http\Controllers\Api\V1\SubjectController;
 use App\Http\Controllers\Api\V1\SyllabusController;
 use App\Http\Controllers\Api\V1\TeacherSubjectController;
 use App\Http\Controllers\Api\V1\TopicController;
-use Illuminate\Http\Request;
+use App\Http\Controllers\Api\V1\UserRoleController;
 use Illuminate\Support\Facades\Route;
-
-Route::get('/user', function (Request $request) {
-    return $request->user();
-})->middleware('auth:sanctum');
 
 Route::prefix('v1')->name('api.v1.')->group(function (): void {
     // Public Endpoints
     Route::post('/auth/login', [AuthController::class, 'login'])
         ->middleware('throttle:login')
         ->name('auth.login');
+    Route::post('/auth/forgot-password', [AuthController::class, 'forgotPassword'])
+        ->middleware('throttle:password-reset')
+        ->name('auth.forgot-password');
+    Route::post('/auth/reset-password', [AuthController::class, 'resetPassword'])
+        ->middleware('throttle:password-reset')
+        ->name('auth.reset-password');
 
     Route::get('/enrollments/config', [EnrollmentApplicationController::class, 'config'])
         ->name('enrollments.config');
@@ -160,6 +165,7 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
         Route::apiResource('exam-types', ExamTypeController::class)->only(['index', 'store', 'destroy']);
         Route::apiResource('exams', ExamController::class);
         Route::apiResource('exam-schedules', ExamScheduleController::class)->only(['index', 'store', 'destroy']);
+        Route::apiResource('exam-attendances', ExamAttendanceController::class)->only(['index', 'store', 'destroy']);
         Route::apiResource('marks', MarkController::class)->only(['index', 'store', 'update']);
         Route::apiResource('questions', QuestionController::class)->only(['index', 'store', 'show', 'destroy']);
         Route::post('/online-exams/{online_exam}/attempts', [OnlineExamController::class, 'submitAttempt'])->name('online-exams.submit-attempt');
@@ -184,6 +190,8 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
 
         // Certificates & Student ID Cards
         Route::apiResource('certificate-templates', CertificateTemplateController::class);
+        Route::get('/issued-certificates/{issued_certificate}/pdf', [IssuedCertificateController::class, 'pdf'])->name('issued-certificates.pdf');
+        Route::get('/student-id-cards/{student_id_card}/pdf', [StudentIdCardController::class, 'pdf'])->name('student-id-cards.pdf');
         Route::apiResource('issued-certificates', IssuedCertificateController::class)->only(['index', 'store', 'show', 'destroy']);
         Route::apiResource('student-id-cards', StudentIdCardController::class)->only(['index', 'store', 'show', 'destroy']);
 
@@ -192,11 +200,17 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
         Route::get('/reports/attendance', [ReportController::class, 'attendance'])->name('reports.attendance');
         Route::get('/reports/exams', [ReportController::class, 'exams'])->name('reports.exams');
         Route::get('/reports/fees', [ReportController::class, 'fees'])->name('reports.fees');
+        Route::get('/reports/logins', [ReportController::class, 'logins'])->name('reports.logins');
 
         // System Settings, Holidays & Audit Logs
         Route::get('/settings', [SettingController::class, 'index'])->name('settings.index');
         Route::put('/settings', [SettingController::class, 'upsert'])->name('settings.upsert');
         Route::apiResource('holidays', HolidayController::class);
         Route::apiResource('audit-logs', AuditLogController::class)->only(['index', 'show']);
+
+        // Roles & Permissions
+        Route::get('/permissions', [PermissionController::class, 'index'])->name('permissions.index');
+        Route::apiResource('roles', RoleController::class);
+        Route::put('/users/{user}/roles', [UserRoleController::class, 'update'])->name('users.roles.update');
     });
 });

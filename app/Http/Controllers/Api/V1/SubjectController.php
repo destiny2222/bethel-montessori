@@ -23,15 +23,7 @@ class SubjectController extends Controller
         /** @var User|Admin $user */
         $user = $request->user();
 
-        $query = Subject::query()->forBranch();
-
-        if (! $user->isSuperAdmin() && ! app()->bound('current_branch_id')) {
-            $accessibleIds = $user->accessibleBranches()->pluck('id');
-            if ($user->branch_id) {
-                $accessibleIds = $accessibleIds->push($user->branch_id)->unique();
-            }
-            $query->whereIn('branch_id', $accessibleIds);
-        }
+        $query = Subject::query()->accessibleBy($user);
 
         if ($request->filled('type')) {
             $query->where('type', $request->string('type')->toString());

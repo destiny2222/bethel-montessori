@@ -82,7 +82,7 @@ class Branch extends Model
      */
     public function students(): HasMany
     {
-        return $this->hasMany(Student::class)->withoutGlobalScopes();
+        return $this->hasMany(Student::class);
     }
 
     /**
@@ -90,7 +90,7 @@ class Branch extends Model
      */
     public function staff(): HasMany
     {
-        return $this->hasMany(Staff::class)->withoutGlobalScopes();
+        return $this->hasMany(Staff::class);
     }
 
     /**
@@ -106,6 +106,6 @@ class Branch extends Model
      */
     public function admissionPrograms(): HasMany
     {
-        return $this->hasMany(AdmissionProgram::class)->withoutGlobalScopes();
+        return $this->hasMany(AdmissionProgram::class);
     }
 }

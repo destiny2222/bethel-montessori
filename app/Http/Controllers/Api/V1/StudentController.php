@@ -31,15 +31,7 @@ class StudentController extends Controller
         /** @var User|Admin $user */
         $user = $request->user();
 
-        $query = Student::query()->with(['branch', 'guardians'])->forBranch();
-
-        if (! $user->isSuperAdmin() && ! app()->bound('current_branch_id')) {
-            $accessibleBranchIds = $user->accessibleBranches()->pluck('id');
-            if ($user->branch_id) {
-                $accessibleBranchIds = $accessibleBranchIds->push($user->branch_id)->unique();
-            }
-            $query->whereIn('branch_id', $accessibleBranchIds);
-        }
+        $query = Student::query()->with(['branch', 'guardians'])->accessibleBy($user);
 
         if ($user instanceof User && $user->hasRole('parent') && ! $user->hasAnyRole(['super_admin', 'school_admin', 'teacher', 'accountant'])) {
             $query->whereHas('guardians', fn ($q) => $q->where('guardians.user_id', $user->id));

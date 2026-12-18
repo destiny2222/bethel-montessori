@@ -29,7 +29,7 @@ class InitializeOnlinePaymentAction
     public function execute(array $data, Authenticatable $initiator): PaymentTransaction
     {
         return DB::transaction(function () use ($data, $initiator): PaymentTransaction {
-            $invoice = Invoice::withoutGlobalScopes()
+            $invoice = Invoice::query()
                 ->with(['student.user', 'student.guardians'])
                 ->findOrFail($data['invoice_id']);
 

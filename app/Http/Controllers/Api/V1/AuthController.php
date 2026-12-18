@@ -3,15 +3,21 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Auth\ForgotPasswordRequest;
 use App\Http\Requests\Auth\LoginRequest;
+use App\Http\Requests\Auth\ResetPasswordRequest;
 use App\Http\Requests\Auth\SwitchBranchRequest;
 use App\Http\Resources\BranchResource;
 use App\Http\Resources\UserResource;
 use App\Models\Admin;
 use App\Models\Branch;
 use App\Models\User;
+use App\Services\AuditLogService;
+use Illuminate\Auth\Events\PasswordReset;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Password;
+use Illuminate\Support\Str;
 
 class AuthController extends Controller
 {
@@ -36,6 +42,14 @@ class AuthController extends Controller
 
         $deviceName = $request->string('device_name', 'api-client')->toString() ?: 'api-client';
         $token = $account->createToken($deviceName)->plainTextToken;
+
+        AuditLogService::record(
+            action: 'auth.login',
+            auditable: $account,
+            actor: $account,
+            newValues: ['device_name' => $deviceName],
+            branchId: $account->branch_id,
+        );
 
         return $this->successResponse([
             'token' => $token,
@@ -93,12 +107,74 @@ class AuthController extends Controller
      */
     public function logout(Request $request): JsonResponse
     {
-        $token = $request->user()?->currentAccessToken();
+        /** @var User|Admin $account */
+        $account = $request->user();
+        $token = $account->currentAccessToken();
 
         if ($token && method_exists($token, 'delete')) {
             $token->delete();
         }
 
+        AuditLogService::record(
+            action: 'auth.logout',
+            auditable: $account,
+            actor: $account,
+            branchId: $account->branch_id,
+        );
+
         return $this->successResponse(null, 'Logged out successfully.');
+    }
+
+    /**
+     * Email a password reset link to the user.
+     *
+     * Always responds with the same message so the endpoint cannot be used to
+     * discover which email addresses have accounts.
+     */
+    public function forgotPassword(ForgotPasswordRequest $request): JsonResponse
+    {
+        $status = Password::broker('users')->sendResetLink($request->only('email'));
+
+        if ($status === Password::ResetThrottled) {
+            return $this->errorResponse(__($status), 429);
+        }
+
+        return $this->successResponse(
+            null,
+            'If an account exists for that email address, a password reset link has been sent.',
+        );
+    }
+
+    /**
+     * Reset the user's password using a valid reset token and revoke existing API tokens.
+     */
+    public function resetPassword(ResetPasswordRequest $request): JsonResponse
+    {
+        $status = Password::broker('users')->reset(
+            $request->only('email', 'password', 'password_confirmation', 'token'),
+            function (User $user, string $password): void {
+                $user->forceFill([
+                    'password' => $password,
+                    'remember_token' => Str::random(60),
+                ])->save();
+
+                $user->tokens()->delete();
+
+                AuditLogService::record(
+                    action: 'auth.password_reset',
+                    auditable: $user,
+                    actor: $user,
+                    branchId: $user->branch_id,
+                );
+
+                event(new PasswordReset($user));
+            },
+        );
+
+        if ($status !== Password::PasswordReset) {
+            return $this->errorResponse(__($status), 422, ['email' => [__($status)]]);
+        }
+
+        return $this->successResponse(null, __($status));
     }
 }

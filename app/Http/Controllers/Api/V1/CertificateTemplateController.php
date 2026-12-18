@@ -7,25 +7,38 @@ use App\Http\Requests\Certificate\StoreCertificateTemplateRequest;
 use App\Http\Resources\CertificateTemplateResource;
 use App\Models\CertificateTemplate;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 
 class CertificateTemplateController extends Controller
 {
-    public function index(): AnonymousResourceCollection
+    /**
+     * Display a paginated listing of certificate templates in the user's accessible branches.
+     */
+    public function index(Request $request): JsonResponse
     {
         Gate::authorize('viewAny', CertificateTemplate::class);
 
-        $templates = CertificateTemplate::query()->latest()->paginate(25);
+        $perPage = min(max($request->integer('per_page', 25), 1), 100);
 
-        return CertificateTemplateResource::collection($templates);
+        $certificateTemplates = CertificateTemplate::query()
+            ->accessibleBy($request->user())
+            ->latest()
+            ->paginate($perPage);
+
+        return $this->successResponse(
+            CertificateTemplateResource::collection($certificateTemplates),
+            'Certificate templates retrieved successfully.',
+        );
     }
 
+    /**
+     * Store a newly created certificate template.
+     */
     public function store(StoreCertificateTemplateRequest $request): JsonResponse
     {
         $branchId = $request->input('branch_id')
             ?? (app()->bound('current_branch_id') ? app('current_branch_id') : $request->user()?->branch_id);
-
         Gate::authorize('create', [CertificateTemplate::class, $branchId]);
 
         $template = CertificateTemplate::query()->create([
@@ -33,33 +46,50 @@ class CertificateTemplateController extends Controller
             'branch_id' => $branchId,
         ]);
 
-        return (new CertificateTemplateResource($template))
-            ->response()
-            ->setStatusCode(201);
+        return $this->successResponse(
+            new CertificateTemplateResource($template),
+            'Certificate template created successfully.',
+            201,
+        );
     }
 
-    public function show(CertificateTemplate $certificateTemplate): CertificateTemplateResource
+    /**
+     * Display the specified certificate template.
+     */
+    public function show(CertificateTemplate $certificateTemplate): JsonResponse
     {
         Gate::authorize('view', $certificateTemplate);
 
-        return new CertificateTemplateResource($certificateTemplate);
+        return $this->successResponse(
+            new CertificateTemplateResource($certificateTemplate),
+            'Certificate template retrieved successfully.',
+        );
     }
 
-    public function update(StoreCertificateTemplateRequest $request, CertificateTemplate $certificateTemplate): CertificateTemplateResource
+    /**
+     * Update the specified certificate template.
+     */
+    public function update(StoreCertificateTemplateRequest $request, CertificateTemplate $certificateTemplate): JsonResponse
     {
         Gate::authorize('update', $certificateTemplate);
 
         $certificateTemplate->update($request->validated());
 
-        return new CertificateTemplateResource($certificateTemplate->fresh());
+        return $this->successResponse(
+            new CertificateTemplateResource($certificateTemplate->fresh()),
+            'Certificate template updated successfully.',
+        );
     }
 
+    /**
+     * Remove the specified certificate template.
+     */
     public function destroy(CertificateTemplate $certificateTemplate): JsonResponse
     {
         Gate::authorize('delete', $certificateTemplate);
 
         $certificateTemplate->delete();
 
-        return response()->json(['message' => 'Certificate template deleted successfully.']);
+        return $this->successResponse(null, 'Certificate template deleted successfully.');
     }
 }

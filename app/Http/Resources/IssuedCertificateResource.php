@@ -24,6 +24,7 @@ class IssuedCertificateResource extends JsonResource
             'certificate_number' => $this->certificate_number,
             'type' => $this->type,
             'rendered_html' => $this->rendered_html,
+            'pdf_url' => route('api.v1.issued-certificates.pdf', $this->resource),
             'issue_date' => $this->issue_date?->toDateString(),
             'issued_by' => $this->issued_by,
             'student' => new StudentResource($this->whenLoaded('student')),

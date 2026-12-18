@@ -27,7 +27,7 @@ class InitiateEnrollmentPaymentAction
     public function execute(EnrollmentApplication $enrollment, array $data = []): PaymentTransaction
     {
         return DB::transaction(function () use ($enrollment, $data): PaymentTransaction {
-            $enrollment = EnrollmentApplication::withoutGlobalScopes()
+            $enrollment = EnrollmentApplication::query()
                 ->lockForUpdate()
                 ->findOrFail($enrollment->id);
 

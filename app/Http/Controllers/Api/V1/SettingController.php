@@ -7,26 +7,38 @@ use App\Http\Requests\Admin\UpsertSettingRequest;
 use App\Http\Resources\SettingResource;
 use App\Models\Setting;
 use App\Services\AuditLogService;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Support\Facades\Gate;
 
 class SettingController extends Controller
 {
-    public function index(Request $request): AnonymousResourceCollection
+    /**
+     * Display the global settings and the settings of the user's accessible branches.
+     */
+    public function index(Request $request): JsonResponse
     {
         Gate::authorize('viewAny', Setting::class);
 
-        $query = Setting::query();
+        $query = Setting::query()->where(function ($settings) use ($request): void {
+            $settings->accessibleBy($request->user())
+                ->orWhereNull('branch_id');
+        });
 
         if ($request->filled('group')) {
             $query->where('group', $request->string('group'));
         }
 
-        return SettingResource::collection($query->orderBy('group')->orderBy('key')->get());
+        return $this->successResponse(
+            SettingResource::collection($query->orderBy('group')->orderBy('key')->get()),
+            'Settings retrieved successfully.',
+        );
     }
 
-    public function upsert(UpsertSettingRequest $request): AnonymousResourceCollection
+    /**
+     * Create or update settings for a branch.
+     */
+    public function upsert(UpsertSettingRequest $request): JsonResponse
     {
         $branchId = $request->input('branch_id')
             ?? (app()->bound('current_branch_id') ? app('current_branch_id') : $request->user()?->branch_id);
@@ -36,14 +48,14 @@ class SettingController extends Controller
         $saved = [];
 
         foreach ($request->validated('settings') as $item) {
-            $existing = Setting::withoutGlobalScopes()
+            $existing = Setting::query()
                 ->where('branch_id', $branchId)
                 ->where('key', $item['key'])
                 ->first();
 
             $oldValue = $existing?->value;
 
-            $setting = Setting::withoutGlobalScopes()->updateOrCreate(
+            $setting = Setting::query()->updateOrCreate(
                 [
                     'branch_id' => $branchId,
                     'key' => $item['key'],
@@ -66,6 +78,9 @@ class SettingController extends Controller
             $saved[] = $setting;
         }
 
-        return SettingResource::collection(collect($saved));
+        return $this->successResponse(
+            SettingResource::collection(collect($saved)),
+            'Settings saved successfully.',
+        );
     }
 }

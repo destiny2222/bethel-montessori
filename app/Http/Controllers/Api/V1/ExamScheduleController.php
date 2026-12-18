@@ -21,15 +21,7 @@ class ExamScheduleController extends Controller
         /** @var User|Admin $user */
         $user = $request->user();
 
-        $query = ExamSchedule::query()->with('subject')->forBranch();
-
-        if (! $user->isSuperAdmin() && ! app()->bound('current_branch_id')) {
-            $accessibleIds = $user->accessibleBranches()->pluck('id');
-            if ($user->branch_id) {
-                $accessibleIds = $accessibleIds->push($user->branch_id)->unique();
-            }
-            $query->whereIn('branch_id', $accessibleIds);
-        }
+        $query = ExamSchedule::query()->with('subject')->accessibleBy($user);
 
         if ($request->filled('exam_id')) {
             $query->where('exam_id', $request->string('exam_id')->toString());

@@ -23,15 +23,7 @@ class AcademicSessionController extends Controller
         /** @var User|Admin $user */
         $user = $request->user();
 
-        $query = AcademicSession::query()->forBranch();
-
-        if (! $user->isSuperAdmin() && ! app()->bound('current_branch_id')) {
-            $accessibleIds = $user->accessibleBranches()->pluck('id');
-            if ($user->branch_id) {
-                $accessibleIds = $accessibleIds->push($user->branch_id)->unique();
-            }
-            $query->whereIn('branch_id', $accessibleIds);
-        }
+        $query = AcademicSession::query()->accessibleBy($user);
 
         if ($request->filled('is_current')) {
             $query->where('is_current', $request->boolean('is_current'));
